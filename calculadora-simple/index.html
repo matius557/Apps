@@ -50,11 +50,14 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0
 <div class="box">
 <label style="margin-top:0">Grado</label>
 <div class="seg" id="grado"></div>
+<label>Cargo de dirección o inspección (opcional)</label>
+<select id="cargoSel" style="width:100%"><option value="">Ninguno: solo horas de docencia</option></select>
+<div id="cargoOpc"></div>
 <label>Título</label>
 <div class="seg" id="tit"><button data-v="si">Egresado</button><button data-v="no">No egresado</button></div>
 <label>Hijos a cargo</label>
 <div class="seg" id="hijos"></div>
-<label>La deducción por hijos la tomás</label>
+<label id="dedLab">La deducción por hijos la tomás</label>
 <div class="seg" id="ded"><button data-v="1">Entera vos</button><button data-v="0.5">A medias con tu pareja</button></div>
 <label>Para que sea exacta (opcional): lo que dice tu recibo</label>
 <div style="display:flex;gap:8px"><input id="rN" type="number" inputmode="numeric" placeholder="Nominal del mes" style="flex:2;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit"><input id="rH" type="number" inputmode="numeric" placeholder="Horas" style="flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit"></div>
@@ -64,11 +67,13 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0
 <div class="box">
 <h2>Tus horas</h2>
 <div id="filas"></div>
+<div id="ejeBox"></div>
 </div>
 
 <div id="estado" role="status">
 <div class="num"><div><b id="eH">0</b>horas</div><div><b id="eN">$0</b>nominal</div><div><b id="eL">$0</b>líquido</div></div>
 <div id="msg"></div>
+<div id="esc" style="font-size:14px;opacity:.9;margin-top:6px"></div>
 </div>
 
 <div class="box graf">
@@ -77,7 +82,7 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0
 <h2 style="margin-top:14px">Lo que te suma cada hora</h2>
 <div id="g2"></div>
 <div class="ley"><span><i style="background:var(--sky)"></i>Conviene</span><span><i style="background:var(--ok)"></i>Punto justo</span><span><i style="background:var(--bad)"></i>Ganás tan poco que no sirve</span><span><i style="background:#f0c541"></i>Vuelve a convenir</span><span><i style="outline:2px solid var(--ink);background:transparent"></i>Tus horas</span><span>Tocá un punto o barra para ver el monto</span></div>
-<p class="nota">Pesos uruguayos por mes, valores 2026 (BPC $6.864). Escala ANEP 2026, hora de 45 minutos. Descuenta montepío 15 %, FRL 0,1 %, Fonasa e IRPF. No incluye préstamos, multas ni cuota sindical. Es una estimación.</p>
+<p class="nota">Pesos uruguayos por mes, valores 2026 (BPC $6.864). Escala ANEP 2026: aula en horas de 45 minutos; docencia indirecta según la tabla de adscriptos y ayudantes preparadores (24 y 33 h, el resto estimado). Descuenta montepío 15 %, FRL 0,1 %, Fonasa e IRPF. No incluye préstamos, multas ni cuota sindical. Es una estimación.</p>
 </div>
 </div>
 <div id="tip"></div>
@@ -89,21 +94,49 @@ const FR=[[7,0],[10,.10],[15,.15],[30,.24],[50,.25],[75,.27],[115,.31],[1e9,.36]
 const PLANES=[['cb','Ciclo básico',0],['ba','Bachillerato',0.6],['co','Coordinación',0],['ot','Otros planes',0]];
 const $=id=>document.getElementById(id);
 const fmt=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-UY');
-let st={grado:4,tit:'si',hijos:0,ded:1,rN:'',rH:'',h:{cb:21,ba:10,co:2,ot:0}};
+let st={grado:4,tit:'si',hijos:0,ded:1,rN:'',rH:'',eje:'d',cargo:'',cc:'40',ca:'0',h:{cb:21,ba:10,co:2,ot:0,in:0}};
 try{const s=JSON.parse(localStorage.getItem('calcSimple')||'null');if(s)st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem('calcSimple',JSON.stringify(st))}catch(e){}};
-const totH=()=>PLANES.reduce((s,p)=>s+(st.h[p[0]]||0),0);
-const mezcla=()=>{const H=totH();return H?PLANES.reduce((s,p)=>s+(st.h[p[0]]||0)*(1+p[2]/100),0)/H:1};
+const IND={1:[58871.08,79705.40],2:[61646.39,83521.46],3:[64411.28,87323.18],4:[68182.65,92459.98],5:[72406.22,98267.40],6:[77038.47,104636.73],7:[96873.50,131909.90]};
+const CARGOS=[
+['sd3','Subdirector 3.ª categoría',[106266.98,125518.64,131294.13,137069.63],null],
+['sd2','Subdirector 2.ª categoría',[114998.25,135943.75,142227.40,148511.05],[136037.53,161064.63,168572.76,176080.89]],
+['sd1','Subdirector 1.ª categoría',[120787.48,142856.08,149476.67,156097.25],[143014.33,169394.93,177309.11,185223.28]],
+['d4','Director 4.ª categoría',[126887.44,150139.44,157115.03,164090.63],[150328.77,178128.35,186468.23,194808.10]],
+['d3','Director 3.ª categoría / liceo rural',[133338.35,157841.81,165192.85,172543.89],[158033.90,187328.28,196116.59,204904.90]],
+['d2','Director 2.ª categoría',[140112.63,165930.29,173675.59,181420.89],[166225.70,197109.28,206374.36,215639.43]],
+['d1','Director 1.ª categoría / liceo departamental',[147305.47,174518.55,182682.47,190846.40],[174862.73,207421.88,217189.63,226957.38]],
+['i1','Inspector de zona, área o asignatura',[152136.94,180287.31,188732.42,197177.53],[181142.60,214923.04,225057.18,235191.31]],
+['i2','Inspector de práctica',[162082.88,192162.75,201186.71,210210.67],[193077.72,229173.57,240002.32,250831.08]],
+['i3','Inspector departamental / de funcionamiento / regional ed. técnica',[172757.38,204908.10,214553.32,224198.53],[205887.13,244468.00,256042.25,267616.51]],
+['i4','Inspector regional, nacional, técnico / coordinador',[184200.97,218571.72,228882.95,239194.18],[219619.43,260864.34,273237.81,285611.29]],
+['i5','Subinspector técnico / jefe',[196427.53,233170.22,244193.02,255215.83],[234291.31,278382.53,291609.90,304837.27]],
+['i6','Inspector técnico / jefe',[209477.26,248751.59,260533.89,272316.19],[249950.98,297080.18,311218.94,325357.70]]];
+const cargoN=()=>{const c=CARGOS.find(x=>x[0]===st.cargo);if(!c)return 0;const t=(st.cc==='48'&&c[3])?c[3]:c[2];return t[+st.ca||0]};
+const escIRPF=N=>{let lo=0;for(const[hh,r]of FR){if(N<=hh*BPC)return r;lo=hh}return .36};
+function cargoUI(){const c=CARGOS.find(x=>x[0]===st.cargo);
+ $('cargoSel').value=st.cargo||'';
+ $('cargoOpc').innerHTML=c?`<label>Carga horaria del cargo</label><div class="seg" id="cc"><button data-v="40">40 h</button>${c[3]?'<button data-v="48">48 h</button>':''}</div><label>Antigüedad</label><div class="seg" id="ca"><button data-v="0">Menos de 25 años</button><button data-v="1">25 años</button><button data-v="2">28 años</button><button data-v="3">32 años</button></div><p class="nota note">Sueldo del cargo: ${fmt(cargoN())} nominales por mes. Abajo podés sumar horas de aula o de docencia indirecta aparte, si las tenés.${st.cargo[0]==='i'?' La tabla de inspectores no aclara las horas de cada columna: se toman como 40 y 48 h.':''}</p>`:'';
+ if(c){if(!c[3])st.cc='40';['cc','ca'].forEach(k=>$(k).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(String(st[k]||(k==='cc'?'40':'0'))===b.dataset.v));b.onclick=()=>{st[k]=b.dataset.v;upd()}}))}}
+const totD=()=>PLANES.reduce((s,p)=>s+(st.h[p[0]]||0),0),totI=()=>st.h.in||0;
+const ejeI=()=>st.eje==='i';
+const totH=()=>ejeI()?totI():totD();
+const mezcla=()=>{const H=totD();return H?PLANES.reduce((s,p)=>s+(st.h[p[0]]||0)*(1+p[2]/100),0)/H:1};
 function escala(h){const[a,b,c]=ESC[st.grado];return h<=30?a+(h-20)*(b-a)/10:b+(h-30)*(c-b)/10}
-const base=h=>escala(h)*(st.tit==='si'?1:1/1.075)*mezcla();
-const factor=()=>{const n=+st.rN,h=+st.rH;return n>0&&h>0?n/base(h):1};
-const nominal=h=>h<=0?0:base(h)*factor();
+const titF=()=>st.tit==='si'?1:1/1.075;
+const dirN=h=>h<=0?0:(h>=20?escala(h):h*escala(20)/20)*titF()*mezcla();
+const indN=h=>{if(h<=0)return 0;const[a,b]=IND[st.grado];return(h>=24?a+(h-24)*(b-a)/9:h*a/24)*titF()};
+const base=h=>(ejeI()?dirN(totD())+indN(h):dirN(h)+indN(totI()))+cargoN();
+const factor=()=>{const n=+st.rN,h=+st.rH;return n>0&&h>0&&base(h)>0?n/base(h):1};
+const nominal=h=>(h<=0&&base(h)===0)?0:base(h)*factor();
 function irpfB(x){let t=0,lo=0;for(const[hh,r]of FR){const hi=hh*BPC;if(x>lo)t+=(Math.min(x,hi)-lo)*r;lo=hi}return t}
 function calc(h){const N=nominal(h);if(!N)return{N:0,L:0};const mp=N*.15,frl=N*.001;let f=N<=2.5*BPC?.03:.045;if(N>2.5*BPC&&st.hijos>0)f+=.015;const fo=N*f;
  const ded=mp+fo+frl+st.hijos*20*BPC/12*st.ded,ir=Math.max(0,irpfB(N)-ded*(N<=TOPE?.14:.08));return{N,L:N-mp-fo-frl-ir}}
 
 function botones(id,key,vals,num){$(id).innerHTML=vals.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');
  $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{st[key]=num?+b.dataset.v:b.dataset.v;upd()})}
+CARGOS.forEach(c=>{const o=document.createElement('option');o.value=c[0];o.textContent=c[1];$('cargoSel').appendChild(o)});
+$('cargoSel').onchange=e=>{st.cargo=e.target.value;upd()};
 botones('grado','grado',[1,2,3,4,5,6,7].map(g=>[g,g]),true);
 botones('hijos','hijos',[0,1,2,3,4].map(g=>[g,g]),true);
 $('tit').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.tit=b.dataset.v;upd()});
@@ -112,25 +145,32 @@ $('rN').value=st.rN;$('rH').value=st.rH;
 $('rN').oninput=e=>{st.rN=e.target.value;upd()};$('rH').oninput=e=>{st.rH=e.target.value;upd()};
 
 function upd(){
+ cargoUI();
  for(const[id,k]of[['grado','grado'],['tit','tit'],['hijos','hijos'],['ded','ded']])$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(st[k])===b.dataset.v)));
- $('ded').parentElement.querySelectorAll('label')[3].style.display=$('ded').style.display=st.hijos?'':'none';
+ $('dedLab').style.display=$('ded').style.display=st.hijos?'':'none';
  $('rNota').textContent=factor()!==1?`Ajustada a tu recibo (${(factor()*100).toFixed(1)} % de la escala de ANEP).`:'Si no ponés nada, usa la escala de ANEP.';
+ if(!totI())st.eje='d';else if(!totD())st.eje='i';
+ const mixto=totI()>0&&totD()>0,U=ejeI()?'horas de docencia indirecta':'horas de aula';
+ $('ejeBox').innerHTML=mixto?`<label>Las franjas y la gráfica cuentan horas de</label><div class="seg"><button data-e="d" aria-pressed="${!ejeI()}">Aula</button><button data-e="i" aria-pressed="${ejeI()}">Docencia indirecta</button></div><p class="nota">Las horas del otro tipo quedan fijas.</p>`:'';
+ $('ejeBox').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{st.eje=b.dataset.e;upd()});
  const H=totH(),r=calc(H);
  let hj=0;for(let h=1;h<=70;h++)if(nominal(h)<=TOPE)hj=h;
  const Lj=calc(hj).L,normal=Lj-calc(hj-1).L;
  const trampa=h=>h>hj&&(calc(h).L-Lj)/(h-hj)<normal*.5;
  let vuelve=hj+1;while(trampa(vuelve)&&vuelve<90)vuelve++;
  const sig=calc(H+1).L-r.L;
- $('filas').innerHTML=PLANES.map(p=>`<div class="fila"><b>${p[1]}</b><button data-m="${p[0]}" aria-label="Restar una hora de ${p[1]}">−</button><output>${st.h[p[0]]||0}</output><button class="mas ${trampa(H+1)?'rojo':''}" data-s="${p[0]}" aria-label="Sumar una hora de ${p[1]}">+</button></div>`).join('');
+ $('filas').innerHTML=[...PLANES,['in','Docencia indirecta (adscripto, ayudante preparador)',0]].map(p=>`<div class="fila"><b>${p[1]}</b><button data-m="${p[0]}" aria-label="Restar una hora de ${p[1]}">−</button><output>${st.h[p[0]]||0}</output><button class="mas ${trampa(H+1)&&((p[0]==='in')===ejeI())?'rojo':''}" data-s="${p[0]}" aria-label="Sumar una hora de ${p[1]}">+</button></div>`).join('');
  $('filas').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.h[b.dataset.m]=Math.max(0,(st.h[b.dataset.m]||0)-1);upd()});
  $('filas').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.h[b.dataset.s]=(st.h[b.dataset.s]||0)+1;upd()});
- $('eH').textContent=H;$('eN').textContent=fmt(r.N);$('eL').textContent=fmt(r.L);
+ $('eH').textContent=totD()+totI();$('eN').textContent=fmt(r.N);$('eL').textContent=fmt(r.L);
  let m,c='';
- if(trampa(H)){c='rojo';m=`🚨 Con ${H} horas ganás casi lo mismo que con ${hj} (${fmt(r.L-Lj)} de diferencia). Quedate en ${hj} o subí a ${vuelve} o más.`}
+ if(hj===0){c='amar';m=`Con el cargo ya pasás los 15 BPC (${fmt(TOPE)}): tu deducción es del 8 % y no hay salto. Cada hora más suma ${fmt(sig)}.`}
+ else if(trampa(H)){c='rojo';m=`🚨 Con ${H} horas ganás casi lo mismo que con ${hj} (${fmt(r.L-Lj)} de diferencia). Quedate en ${hj} o subí a ${vuelve} o más.`}
  else if(H===hj)m=`✅ Punto justo. Una hora más te deja solo ${fmt(sig)} por mes: no sirve.`;
  else if(H<hj)m=`👍 Te quedan ${hj-H} horas antes del salto (${hj} h). La próxima hora suma ${fmt(sig)} por mes.`;
  else{c='amar';m=`👍 Pasaste el salto pero ya conviene: ganás ${fmt(r.L-Lj)} más que con ${hj} h. La próxima hora suma ${fmt(sig)}.`}
- $('estado').className=c;$('msg').textContent=m;
+ $('estado').className=c;$('msg').textContent=(mixto?`Contando ${U}: `:'')+m;
+ $('esc').textContent=`Tu último escalón de IRPF: ${Math.round(escIRPF(r.N)*100)} % · deducción al ${r.N<=TOPE?14:8} %`;
  // gráficas
  const a=Math.max(1,Math.min(hj-10,H-2)),b=Math.max(vuelve+6,H+2),W=640,Hh=250,l=64,rr=8,t=16,bt=34,n=b-a+1,w=(W-l-rr)/n;
  const col=h=>h===hj?'#1f9d55':trampa(h)?'#e0442b':h>hj?'#f0c541':'#4fb3e8';
@@ -138,7 +178,7 @@ function upd(){
  const xc=i=>l+i*w+w/2;
  const eje=(lo,hi,ys)=>{let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=ys(v);g+=`<line x1="${l}" x2="${W-rr}" y1="${y}" y2="${y}" stroke="#10223a" opacity=".1"/><text x="${l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#5b6b80">${fmt(v)}</text>`}
   for(let h=a;h<=b;h++)if((h-a)%2===0||h===hj||h===H)g+=`<text x="${xc(h-a)}" y="${Hh-bt+16}" text-anchor="middle" font-size="11" font-weight="${h===hj||h===H?700:400}" fill="#10223a">${h}</text>`;
-  g+=`<text x="${(l+W-rr)/2}" y="${Hh-2}" text-anchor="middle" font-size="11" fill="#5b6b80">horas semanales</text>`;
+  g+=`<text x="${(l+W-rr)/2}" y="${Hh-2}" text-anchor="middle" font-size="11" fill="#5b6b80">${ejeI()?'horas de docencia indirecta':'horas semanales'}</text>`;
   const xj=l+(hj-a+1)*w;return g+`<line x1="${xj}" x2="${xj}" y1="${t}" y2="${Hh-bt}" stroke="#e0442b" stroke-width="2" stroke-dasharray="5 4"/><text x="${xj+4}" y="${t+2}" font-size="12" font-weight="700" fill="#e0442b">salto IRPF</text>`};
  // 1: línea del líquido
  {const lo=Math.floor(Math.min(...L)*.95/5000)*5000,hi=Math.max(...L)*1.03,ys=v=>t+(1-(v-lo)/(hi-lo))*(Hh-t-bt);let g=eje(lo,hi,ys);
