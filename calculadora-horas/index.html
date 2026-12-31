@@ -170,7 +170,7 @@ header p{margin:8px 0 0;max-width:62ch}
 <div class="wrap">
 <h1>¿Cuántas horas me conviene tomar?</h1>
 <p>Sumá tus horas con los botones y mirá, antes de elegir, si te pasás de franja del IRPF. Pesos uruguayos nominales de ANEP al 1/1/2026, sin ajustar por inflación.</p>
-<div class="sub" id="subs"><button data-v="sec">Secundaria</button><button data-v="utu">UTU</button></div>
+<div class="sub" id="subs"><button data-v="sec">Secundaria</button><button data-v="utu">UTU</button><button data-v="cfe">Formación docente</button><button data-v="utec">UTEC</button></div>
 <div class="hero">
 <div><b id="hH">0</b><span>horas semanales</span></div>
 <div><b id="hN">$0</b><span>nominal por mes</span></div>
@@ -213,16 +213,17 @@ input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);bac
 
 <section class="box">
 <h2>1. Tu situación</h2>
-<label>Grado</label>
-<div class="seg" id="grado"></div>
-<label>Cargo de dirección o inspección (opcional)</label>
+<div id="gradoBox"><label>Grado</label>
+<div class="seg" id="grado"></div></div>
+<div id="catBox"><label>Categoría docente de UTEC</label><select id="cat" style="width:100%"></select></div>
+<div id="cargoBox"><label>Cargo de dirección o inspección (opcional)</label>
 <select id="cargoSel" style="width:100%"><option value="">Ninguno: solo horas de docencia</option></select>
-<div id="cargoOpc"></div>
+<div id="cargoOpc"></div></div>
 <label>Situación</label>
 <div class="seg" id="sit"><button data-v="int">Interino</button><button data-v="efe">Efectivo</button></div>
-<label>Título</label>
+<div id="titBox"><label>Título</label>
 <div class="seg" id="tit"><button data-v="si">Egresado (titulado)</button><button data-v="no">No egresado</button></div>
-<p class="note" id="sitNota"></p>
+<p class="note" id="sitNota"></p></div>
 <label>Hijos menores a cargo</label>
 <div class="row"><select id="hijos"></select>
 <select id="ded"><option value="1">Deduzco el 100 %</option><option value="0.5">Deduzco el 50 % (compartido)</option></select></div>
@@ -240,7 +241,7 @@ input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);bac
 <div class="cnt" id="cnt"></div>
 <div class="cnt" id="indBox" style="margin-top:8px"></div>
 <div id="ejeBox"></div>
-<p class="note">El + se pone rojo cuando una hora más cae en la zona de horas gratis. El número chico de cada fila es cuánto más paga esa hora que una común. Bachillerato y media superior pagan cerca de 0,6 % más según la tabla de ANEP. Para los planes, poné el porcentaje que figura en tu recibo o en el llamado, porque varía según el centro.</p>
+<p class="note">El + se pone rojo cuando una hora más cae en la zona de horas gratis. El número chico de cada fila es cuánto más paga esa hora que una común. Según la tabla de ANEP, bachillerato y media superior pagan cerca de 0,1 % más y tiempo extendido 0,5 % menos. Para los planes, poné el porcentaje que figura en tu recibo o en el llamado, porque varía según el centro.</p>
 <div class="row" style="margin-top:10px"><button class="btnc" id="cero">Poner todo en cero</button></div>
 <h2 style="margin-top:18px">Desglose del mes</h2>
 <div class="desg" id="desg"></div>
@@ -299,7 +300,7 @@ input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);bac
 <div class="ley"><span><i style="background:var(--ok)"></i>Punto justo</span><span><i style="background:var(--bad)"></i>Zona de horas gratis</span><span><i style="background:var(--sky)"></i>Normal</span><span><i style="outline:2px solid var(--or);background:transparent"></i>Tus horas</span></div>
 <div class="br cab"><span>Horas</span><span>Líquido por mes</span><span style="text-align:right">Líquido</span><span style="text-align:right">+ esa hora</span></div>
 <div class="barras" id="barras"></div>
-<p class="note">Fuente: Remuneraciones ANEP 2026 (profesor titulado de Secundaria y UTU, hora de 45 minutos, 100 % de la diferencia de grado, incluye 7,5 % por titulación) Docencia indirecta: tabla de adscriptos y ayudantes preparadores (24 y 33 h; el resto de las horas se estima a partir de esos dos valores). Escala mensual del IRPF 2026 del BPS. Grado 7 con 25 años de actividad. Secundaria y UTU usan la misma tabla por hora; lo que cambia son los planes y sus compensaciones.</p>
+<p class="note">Fuentes: Remuneraciones ANEP 2026. Secundaria y UTU: profesor titulado de 1er ciclo (sección 1.1 A), pagado por hora; 2do ciclo y tiempo extendido según la misma tabla. Formación docente: profesor titulado de CFE, hora de 45 minutos (20, 30 y 40 h). Incluyen el 7,5 % por titulación; grado 7 con 25 años. Docencia indirecta: tabla de adscriptos y ayudantes preparadores (24 y 33 h, el resto estimado). Cargos: tablas de dirección e inspección. UTEC: escala salarial de enero 2026, proporcional a 40 horas. Escala mensual del IRPF 2026 del BPS.</p>
 </section>
 
 <style>
@@ -347,12 +348,18 @@ const BPC=6864,TOPE=15*BPC;
 const ESC={1:[59918.15,88915.98,117125.22],2:[62230.90,92385.12,121750.74],3:[64534.98,95841.23,126358.89],4:[67717.39,100555.45,132585.31],5:[71237.04,105834.91,139624.60],6:[75097.24,111625.22,147345.01],7:[93744.60,139596.26,184639.74]};
 const FR=[[7,0],[10,.10],[15,.15],[30,.24],[50,.25],[75,.27],[115,.31],[1e9,.36]];
 const CATS={
- sec:[['cb','Ciclo básico',0],['ba','Bachillerato (2º ciclo)',0.6],['co','Coordinación',0],['te','Tiempo extendido',0],['tc','Tiempo completo / María Espínola',0],['p12','Plan 2012 (extraedad)',0],['ad','Adultos / nocturno',0]],
- utu:[['emb','Media básica',0],['ems','Media superior',0.6],['co','Coordinación',0],['fpb','FPB',0],['tc','Tiempo completo / María Espínola',0],['ter','Terciario / cursos técnicos',0]]};
+ sec:[['cb','Ciclo básico',0],['ba','Bachillerato (2º ciclo)',0.1],['co','Coordinación',0],['te','Tiempo extendido',-0.5],['tc','Tiempo completo / María Espínola',0],['p12','Plan 2012 (extraedad)',0],['ad','Adultos / nocturno',0]],
+ utu:[['emb','Media básica',0],['ems','Media superior',0.1],['co','Coordinación',0],['fpb','FPB',0],['tc','Tiempo completo / María Espínola',0],['ter','Terciario / cursos técnicos',0]],
+ cfe:[['cl','Clases (hora de 45 minutos)',0],['co','Coordinación',0]],
+ utec:[['cl','Horas de docencia',0]]};
+const DG={1:52954.10,2:55436.91,3:57910.39,4:61326.79,5:65105.22,6:69249.24,7:86993.75};
+const UTEC=[['ini','Docente Inicio',85021],['enc','Docente Encargado',126351],['adj','Docente Adjunto',145497],['aso','Docente Asociado',152520],['sen','Docente Senior',174595]];
+const DGsis=()=>st.sub==='sec'||st.sub==='utu';
 const $=id=>document.getElementById(id);
 const fmt=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-UY');
-let st={cargo:'',cc:'40',ca:'0',hi:0,eje:'d',sub:'sec',grado:3,sit:'efe',tit:'si',hijos:0,ded:1,cony:'no',rN:'',rH:'',h:{sec:{cb:12,co:2,ba:10},utu:{}},pc:{sec:{},utu:{}},pH:3,pT:'cb'};
+let st={cargo:'',cc:'40',ca:'0',hi:0,eje:'d',sub:'sec',grado:3,sit:'efe',tit:'si',hijos:0,ded:1,cony:'no',rN:'',rH:'',cat:'enc',h:{sec:{cb:12,co:2,ba:10},utu:{},cfe:{},utec:{}},pc:{sec:{},utu:{},cfe:{},utec:{}},pH:3,pT:'cb'};
 try{const s=JSON.parse(localStorage.getItem('calcHorasANEP2')||'null');if(s)st=Object.assign(st,s)}catch(e){}
+['sec','utu','cfe','utec'].forEach(k=>{st.h[k]=st.h[k]||{};st.pc[k]=st.pc[k]||{}});
 const save=()=>{try{localStorage.setItem('calcHorasANEP2',JSON.stringify(st))}catch(e){}};
 const cats=()=>CATS[st.sub];
 const pct=c=>{const v=st.pc[st.sub][c[0]];return v===undefined||v===''?c[2]:+v||0};
@@ -372,18 +379,21 @@ const CARGOS=[
 ['i4','Inspector regional, nacional, técnico / coordinador',[184200.97,218571.72,228882.95,239194.18],[219619.43,260864.34,273237.81,285611.29]],
 ['i5','Subinspector técnico / jefe',[196427.53,233170.22,244193.02,255215.83],[234291.31,278382.53,291609.90,304837.27]],
 ['i6','Inspector técnico / jefe',[209477.26,248751.59,260533.89,272316.19],[249950.98,297080.18,311218.94,325357.70]]];
-const cargoN=()=>{const c=CARGOS.find(x=>x[0]===st.cargo);if(!c)return 0;const t=(st.cc==='48'&&c[3])?c[3]:c[2];return t[+st.ca||0]};
+const cargoN=()=>{if(!DGsis())return 0;const c=CARGOS.find(x=>x[0]===st.cargo);if(!c)return 0;const t=(st.cc==='48'&&c[3])?c[3]:c[2];return t[+st.ca||0]};
 const escIRPF=N=>{let lo=0;for(const[hh,r]of FR){if(N<=hh*BPC)return r;lo=hh}return .36};
 function cargoUI(){const c=CARGOS.find(x=>x[0]===st.cargo);
  $('cargoSel').value=st.cargo||'';
  $('cargoOpc').innerHTML=c?`<label>Carga horaria del cargo</label><div class="seg" id="cc"><button data-v="40">40 h</button>${c[3]?'<button data-v="48">48 h</button>':''}</div><label>Antigüedad</label><div class="seg" id="ca"><button data-v="0">Menos de 25 años</button><button data-v="1">25 años</button><button data-v="2">28 años</button><button data-v="3">32 años</button></div><p class="note">Sueldo del cargo: ${fmt(cargoN())} nominales por mes. Abajo podés sumar horas de aula o de docencia indirecta aparte, si las tenés.${st.cargo[0]==='i'?' La tabla de inspectores no aclara las horas de cada columna: se toman como 40 y 48 h.':''}</p>`:'';
  if(c){if(!c[3])st.cc='40';['cc','ca'].forEach(k=>$(k).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(String(st[k]||(k==='cc'?'40':'0'))===b.dataset.v));b.onclick=()=>{st[k]=b.dataset.v;upd()}}))}}
-const totD=()=>cats().reduce((s,c)=>s+hrs(c[0]),0),totI=()=>st.hi||0,ejeI=()=>st.eje==='i';
+const totD=()=>cats().reduce((s,c)=>s+hrs(c[0]),0),totI=()=>DGsis()?(st.hi||0):0,ejeI=()=>st.eje==='i';
 const totH=()=>ejeI()?totI():totD();
 function mezcla(extra){const H=totD()+(extra?extra[0]:0);if(!H)return 1;let s=cats().reduce((a,c)=>a+hrs(c[0])*(1+pct(c)/100),0);if(extra){const c=cats().find(x=>x[0]===extra[1]);s+=extra[0]*(1+pct(c)/100)}return s/H}
 function escala(g,h){const[a,b,c]=ESC[g];return h<=30?a+(h-20)*(b-a)/10:b+(h-30)*(c-b)/10}
-const tit=()=>st.tit==='si'?1:1/1.075;
-function dirN(h,m){return h<=0?0:(h>=20?escala(st.grado,h):h*escala(st.grado,20)/20)*tit()*(m||mezcla())}
+const tit=()=>(st.sub==='utec'||st.tit==='si')?1:1/1.075;
+function dirN(h,m){if(h<=0)return 0;const mz=m||mezcla();
+ if(DGsis())return h*DG[st.grado]/20*tit()*mz;
+ if(st.sub==='cfe')return (h>=20?escala(st.grado,h):h*escala(st.grado,20)/20)*tit()*mz;
+ const c=UTEC.find(x=>x[0]===st.cat)||UTEC[1];return h*c[2]/40*mz}
 function indN(h){if(h<=0)return 0;const[a,b]=IND[st.grado];return(h>=24?a+(h-24)*(b-a)/9:h*a/24)*tit()}
 function base(h,m){return (ejeI()?dirN(totD(),m)+indN(h):dirN(h,m)+indN(totI()))+cargoN()}
 function factor(){const n=+st.rN,h=+st.rH,b=n>0&&h>0?base(h):0;return b>0?n/b:1}
@@ -406,6 +416,8 @@ $('pMas').onclick=()=>{st.pH=Math.min(40,st.pH+1);upd()};
 $('pTipo').onchange=e=>{st.pT=e.target.value;upd()};
 CARGOS.forEach(c=>{const o=document.createElement('option');o.value=c[0];o.textContent=c[1];$('cargoSel').appendChild(o)});
 $('cargoSel').onchange=e=>{st.cargo=e.target.value;upd()};
+$('cat').innerHTML=UTEC.map(c=>`<option value="${c[0]}">${c[1]} (${fmt(c[2])} por 40 h)</option>`).join('');
+$('cat').onchange=e=>{st.cat=e.target.value;upd()};
 $('pSumar').onclick=()=>{if(ejeI())st.hi=totI()+st.pH;else st.h[st.sub][st.pT]=hrs(st.pT)+st.pH;upd()};
 
 function drawCnt(rojo){
@@ -416,7 +428,8 @@ function drawCnt(rojo){
 }
 function upd(){
  cargoUI();
- segs('subs','sub');segs('grado','grado',true);segs('sit','sit');segs('tit','tit');segs('cony','cony');
+ segs('subs','sub');
+ {const dg=DGsis(),ut=st.sub==='utec';if(!dg)st.cargo='';$('gradoBox').style.display=ut?'none':'';$('catBox').style.display=ut?'':'none';$('titBox').style.display=ut?'none':'';$('cargoBox').style.display=dg?'':'none';$('cat').value=st.cat}segs('grado','grado',true);segs('sit','sit');segs('tit','tit');segs('cony','cony');
  $('hijos').value=st.hijos;$('ded').value=st.ded;$('rN').value=st.rN;$('rH').value=st.rH;
  $('sitNota').textContent=(st.sit==='int'?'Interino y efectivo cobran la misma tabla para el mismo grado. ':'')+(st.tit==='no'?'Sin título se descuenta la compensación del 7,5 % por titulación (aprox.).':'Incluye la compensación del 7,5 % por titulación.');
  const f=factor();$('rNota').textContent=f!==1?`Ajuste aplicado: tu recibo da ${(f*100).toFixed(1)} % de la escala.`:'';
@@ -430,6 +443,7 @@ function upd(){
  const trampa=h=>h>hj&&(calc(h).L-Lj)/(h-hj)<normal*.5;
  let vuelve=hj+1;while(trampa(vuelve)&&vuelve<90)vuelve++;
  drawCnt(trampa(H+1)&&!ejeI());
+ $('indBox').style.display=DGsis()?'':'none';
  $('indBox').innerHTML=`<div class="ct ${totI()?'on':''}"><div class="nm"><b>Docencia indirecta</b><small>adscripto o ayudante preparador (tabla ANEP)</small></div><button id="iM" aria-label="Restar una hora de docencia indirecta">−</button><output>${totI()}</output><button class="mas ${trampa(H+1)&&ejeI()?'rojo':''}" id="iP" aria-label="Sumar una hora de docencia indirecta">+</button></div>`;
  $('iM').onclick=()=>{st.hi=Math.max(0,totI()-1);upd()};$('iP').onclick=()=>{st.hi=totI()+1;upd()};
  $('hH').textContent=totD()+totI();$('hN').textContent=fmt(r.N);$('hL').textContent=fmt(r.L);$('hJ').textContent=hj+' h';
