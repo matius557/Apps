@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de horas docentes</title>
+<meta property="og:title" content="Calculadora de horas docentes">
+<meta property="og:description" content="Cuántas horas te conviene tomar sin caer en el salto del IRPF. Con Bolsilli, gráficas y franjas.">
+<meta property="og:image" content="https://matius557.github.io/Apps/portadas/calculadora-horas.jpg">
+<meta property="og:url" content="https://matius557.github.io/Apps/calculadora-horas/">
+<meta name="claude:search" content="Calculadora para docentes de Secundaria y UTU (ANEP) que estima el sueldo nominal y líquido según grado, situación y título, sumando horas por ciclo y plan con botones más y menos. Una barra fija abajo muestra la franja del IRPF y cuánto se gana por hora, y avisa en rojo cuando sumar horas implica trabajar gratis. Pensada para usar antes de una elección de horas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--sky:#4fb3e8;--skyd:light-dark(#4fb3e8,#16466b);--or:#ff7a1a;--mut:light-dark(#5b6b80,#9fb3c8);--line:light-dark(#dbe6f0,#22384f);--card:light-dark(#f3f8fc,#112236);--ok:#1f9d55;--bad:#e0442b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--skyd);color:#10223a;padding:20px 0 24px}
+:root[data-theme=dark] header{color:#e8f1fa}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header{color:#e8f1fa}}
+header h1{font-size:clamp(28px,6vw,44px)}
+header p{margin:8px 0 0;max-width:62ch}
+.sub{display:inline-flex;margin-top:14px;background:rgba(255,255,255,.85);border-radius:12px;padding:4px;gap:4px}
+.sub button{min-height:44px;padding:0 20px;border:0;border-radius:9px;background:transparent;color:#10223a;font-weight:600;cursor:pointer}
+.sub button[aria-pressed=true]{background:#10223a;color:#fff}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.hero div{background:rgba(255,255,255,.88);color:#10223a;border-radius:14px;padding:12px 14px}
+.hero b{display:block;font:700 clamp(24px,5vw,34px)/1.05 Outfit,sans-serif}
+.hero span{font-size:13px;color:#43566d}
+.hero .good{background:#10223a;color:#fff}.hero .good span{color:#cfe6f5}
+#aviso{margin-top:12px;font-weight:600;max-width:70ch}
+</style>
+<style>
+#bolsi{background:linear-gradient(160deg,#fff4e8,#ffe2c7);color:#10223a;padding:18px 0 20px;border-bottom:4px solid var(--or)}
+#bolsi .wrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:560px){#bolsi .wrap{grid-template-columns:1fr;justify-items:center;text-align:left}}
+#bolsiSvg{width:150px;height:170px;animation:bamba 2.6s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes bamba{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-4px)}}
+.globo{position:relative;background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 6px 18px rgba(16,34,58,.12);width:100%}
+.globo h2{font-size:clamp(22px,5vw,30px);margin-bottom:6px}
+.globo p{margin:0 0 8px;font-size:17px}
+.globo .esc{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:15px;margin:6px 0 8px;justify-content:start}
+.globo .esc b{font-weight:700}
+.bnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bnav button{min-height:44px;padding:0 16px;border-radius:10px;border:0;font-weight:700;cursor:pointer;background:#10223a;color:#fff}
+.bnav button.sec{background:#e8eef5;color:#10223a}
+.bnav button.ir{background:var(--or);color:#fff}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:10px;height:10px;border-radius:50%;background:#c9d6e3}
+.dots i.on{background:var(--or)}
+#bolsi.chico{padding:8px 0}
+#bolsi.chico .globo,#bolsi.chico #bolsiSvg{display:none}
+#bolsiVolver{display:none;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--or);color:#fff;font-weight:700;cursor:pointer}
+#bolsi.chico #bolsiVolver{display:inline-flex;align-items:center;gap:8px}
+#bolsi.chico .wrap{grid-template-columns:1fr}
+</style>
+<style>
+#cine{background:#0b1726;color:#fff;padding:14px 0 18px}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 25% 15%,#21467a,#0b1726 70%);min-height:430px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;padding:16px;align-items:center}
+@media(max-width:620px){.stage{grid-template-columns:1fr;min-height:0}.stage #bolSvg{width:120px;height:160px;justify-self:center}}
+.stage.alarma::before{content:"";position:absolute;inset:0;background:#e0442b;animation:flash .7s steps(2) infinite;opacity:.35;pointer-events:none}
+@keyframes flash{50%{opacity:0}}
+#bolSvg{width:180px;height:240px}
+#bolSvg .billete{transform-box:fill-box;transform-origin:20% 90%;animation:agita 1.4s ease-in-out infinite}
+@keyframes agita{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg)}}
+#bolSvg .cuerpo{animation:respira 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes respira{50%{transform:translateY(-3px)}}
+.escena{position:relative;z-index:1}
+.escena .dice{background:#fff;color:#10223a;border-radius:16px;padding:12px 16px;font-size:17px;line-height:1.45;animation:entra .5s ease-out both}
+.escena .dice b{color:#c2410c}
+.escena h2{font-size:clamp(22px,5vw,32px);margin:0 0 10px;animation:entra .5s ease-out both}
+.graf{margin-top:12px;background:rgba(255,255,255,.06);border-radius:14px;padding:8px}
+.graf svg{width:100%;height:auto;display:block}
+.graf text{font-family:Inter,sans-serif;fill:#e8f1fa}
+.up{transform-box:fill-box;transform-origin:50% 100%;animation:sube .8s ease-out both}
+.der{transform-box:fill-box;transform-origin:0 50%;animation:crece .9s ease-out both}
+.fade{animation:entra .6s ease-out both}
+@keyframes sube{from{transform:scaleY(0)}}
+@keyframes crece{from{transform:scaleX(0)}}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+.sirena{transform-box:fill-box;transform-origin:50% 50%;animation:late .5s ease-in-out infinite alternate}
+@keyframes late{to{transform:scale(1.12)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctrl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#10223a;font-weight:700;font-size:16px;cursor:pointer}
+.ctrl button.ir{background:var(--or);color:#fff}
+.prog{flex:1 1 160px;height:8px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
+.prog div{height:100%;width:0;background:var(--or)}
+#cine.chico .stage,#cine.chico .ctrl{display:none}
+#cineVer{display:none;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--or);color:#fff;font-weight:700;cursor:pointer}
+#cine.chico #cineVer{display:inline-block}
+</style>
+<section id="cine" aria-label="Bolsilli te explica el IRPF">
+<div class="wrap">
+<div class="stage" id="stage">
+<svg id="bolSvg" viewBox="0 0 180 240" role="img" aria-label="Bolsilli, un científico joven y rubio que sonríe con un billete en la mano">
+<g class="cuerpo">
+<path d="M40 236 L46 150 Q90 128 134 150 L140 236 Z" fill="#f4f7fb" stroke="#c9d6e3" stroke-width="3"/>
+<path d="M78 142 L90 176 L102 142 Z" fill="#4fb3e8"/>
+<path d="M90 150 L84 158 L90 200 L96 158 Z" fill="#ff7a1a"/>
+<path d="M72 142 L90 190 L58 150 Z M108 142 L90 190 L122 150 Z" fill="#e3ebf3"/>
+<rect x="104" y="170" width="20" height="6" rx="2" fill="#4fb3e8"/>
+<path d="M46 158 Q24 180 36 206" fill="none" stroke="#f4f7fb" stroke-width="16" stroke-linecap="round"/>
+<circle cx="37" cy="208" r="8" fill="#f6d2b3"/>
+<path d="M134 158 Q160 140 152 106" fill="none" stroke="#f4f7fb" stroke-width="16" stroke-linecap="round"/>
+<rect x="82" y="118" width="16" height="16" fill="#f6d2b3"/>
+<circle cx="90" cy="82" r="40" fill="#f6d2b3"/>
+<path d="M50 78 Q46 40 72 34 L66 22 L84 32 L88 14 L98 32 L114 20 L110 36 Q136 44 130 78 Q122 54 104 52 Q86 62 62 56 Q52 64 50 78 Z" fill="#f7d046" stroke="#d9a91c" stroke-width="2"/>
+<circle cx="75" cy="84" r="11" fill="#fff" fill-opacity=".35" stroke="#10223a" stroke-width="3"/>
+<circle cx="105" cy="84" r="11" fill="#fff" fill-opacity=".35" stroke="#10223a" stroke-width="3"/>
+<path d="M86 84 H94" stroke="#10223a" stroke-width="3"/>
+<circle cx="76" cy="85" r="4" fill="#10223a"/><circle cx="106" cy="85" r="4" fill="#10223a"/>
+<ellipse cx="64" cy="100" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/><ellipse cx="116" cy="100" rx="6" ry="3.5" fill="#ff8fa3" opacity=".7"/>
+<path d="M74 102 Q90 120 106 102 Q90 110 74 102 Z" fill="#10223a"/><path d="M80 106 Q90 112 100 106" fill="#fff"/>
+</g>
+<g class="billete">
+<rect x="136" y="74" width="40" height="24" rx="3" fill="#4caf6a" stroke="#2e7d4a" stroke-width="2"/>
+<circle cx="156" cy="86" r="7" fill="#8fd4a4"/>
+<text x="156" y="91" font-size="12" font-weight="700" text-anchor="middle" fill="#1d5a33" font-family="Outfit,sans-serif">$</text>
+<circle cx="152" cy="102" r="9" fill="#f6d2b3"/>
+</g>
+</svg>
+<div class="escena" id="escena" aria-live="polite"></div>
+</div>
+<div class="ctrl">
+<button id="cAnt" aria-label="Escena anterior">⏮</button>
+<button id="cPlay" aria-label="Pausa">⏸</button>
+<button id="cSig" aria-label="Escena siguiente">⏭</button>
+<div class="prog" aria-hidden="true"><div id="cProg"></div></div>
+<button class="ir" id="cIr">Ir a la calculadora</button>
+</div>
+<button id="cineVer">▶ Ver de nuevo a Bolsilli</button>
+</div>
+</section>
+<section id="bolsi" hidden aria-label="Bolsilloamigo">
+<div class="wrap">
+<svg id="bolsiSvg" viewBox="0 0 150 170" role="img" aria-label="Bolsilloamigo, un bolsillo de jean sonriente">
+<circle cx="58" cy="26" r="16" fill="#f5c542" stroke="#c99a1a" stroke-width="3"/><text x="58" y="32" font-size="16" font-weight="700" text-anchor="middle" fill="#a77c10" font-family="Outfit,sans-serif">$</text>
+<circle cx="88" cy="20" r="13" fill="#f5c542" stroke="#c99a1a" stroke-width="3"/>
+<path d="M18 38 H132 V112 Q132 128 118 136 L75 158 L32 136 Q18 128 18 112 Z" fill="#3d7cc9" stroke="#24589a" stroke-width="4"/>
+<path d="M28 48 H122 V110 Q122 122 112 128 L75 147 L38 128 Q28 122 28 110 Z" fill="none" stroke="#f2b04a" stroke-width="2.5" stroke-dasharray="6 5"/>
+<rect x="18" y="34" width="114" height="12" rx="5" fill="#2d68b0"/>
+<ellipse cx="56" cy="80" rx="10" ry="12" fill="#fff"/><ellipse cx="94" cy="80" rx="10" ry="12" fill="#fff"/>
+<circle cx="58" cy="83" r="5" fill="#10223a"/><circle cx="96" cy="83" r="5" fill="#10223a"/>
+<circle cx="60" cy="81" r="1.6" fill="#fff"/><circle cx="98" cy="81" r="1.6" fill="#fff"/>
+<ellipse cx="42" cy="100" rx="7" ry="4" fill="#ff8fa3" opacity=".7"/><ellipse cx="108" cy="100" rx="7" ry="4" fill="#ff8fa3" opacity=".7"/>
+<path d="M60 104 Q75 120 90 104" fill="none" stroke="#10223a" stroke-width="4" stroke-linecap="round"/>
+<path d="M18 92 Q4 84 8 70" fill="none" stroke="#24589a" stroke-width="6" stroke-linecap="round"/>
+<path d="M132 92 Q148 80 142 64" fill="none" stroke="#24589a" stroke-width="6" stroke-linecap="round"/>
+</svg>
+<div class="globo" aria-live="polite">
+<div id="bPag"></div>
+<div class="bnav"><button class="sec" id="bAnt">Anterior</button><button id="bSig">Siguiente</button><button class="ir" id="bIr">Ir a la calculadora</button><span class="dots" id="bDots"></span></div>
+</div>
+<button id="bolsiVolver">👖 Que me explique Bolsilloamigo</button>
+</div>
+</section>
+<header>
+<div class="wrap">
+<h1>¿Cuántas horas me conviene tomar?</h1>
+<p>Sumá tus horas con los botones y mirá, antes de elegir, si te pasás de franja del IRPF. Pesos uruguayos nominales de ANEP al 1/1/2026, sin ajustar por inflación.</p>
+<div class="sub" id="subs"><button data-v="sec">Secundaria</button><button data-v="utu">UTU</button></div>
+<div class="hero">
+<div><b id="hH">0</b><span>horas semanales</span></div>
+<div><b id="hN">$0</b><span>nominal por mes</span></div>
+<div class="good"><b id="hL">$0</b><span>líquido por mes (aprox.)</span></div>
+<div><b id="hJ">0 h</b><span>punto justo antes del salto</span></div>
+</div>
+<div id="aviso"></div>
+</div>
+</header>
+
+<style>
+main{padding:20px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.box h2{font-size:22px;margin-bottom:10px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.seg button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:var(--sky);color:#0b1726}
+input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+.cnt{display:grid;gap:8px}
+.ct{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
+.ct.on{border-color:var(--sky)}
+.ct .nm b{display:block;font-size:15px}
+.ct .nm small{color:var(--mut);font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ct .nm input{width:64px;min-height:32px;padding:0 6px;font-size:16px}
+.ct button{min-height:44px;border-radius:10px;border:0;background:var(--line);font-size:22px;font-weight:700;cursor:pointer}
+.ct button.mas{background:var(--ok);color:#fff}
+.ct button.mas.rojo{background:var(--bad)}
+.ct output{text-align:center;font:700 22px Outfit,sans-serif}
+.desg{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px}
+.desg .tot{font-weight:700;border-top:1px solid var(--line);padding-top:6px}
+.btnc{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}
+</style>
+<main class="wrap">
+<div class="grid">
+
+<section class="box">
+<h2>1. Tu situación</h2>
+<label>Grado</label>
+<div class="seg" id="grado"></div>
+<label>Situación</label>
+<div class="seg" id="sit"><button data-v="int">Interino</button><button data-v="efe">Efectivo</button></div>
+<label>Título</label>
+<div class="seg" id="tit"><button data-v="si">Egresado (titulado)</button><button data-v="no">No egresado</button></div>
+<p class="note" id="sitNota"></p>
+<label>Hijos menores a cargo</label>
+<div class="row"><select id="hijos"></select>
+<select id="ded"><option value="1">Deduzco el 100 %</option><option value="0.5">Deduzco el 50 % (compartido)</option></select></div>
+<label>Cónyuge a cargo en Fonasa</label>
+<div class="seg" id="cony"><button data-v="no">No</button><button data-v="si">Sí</button></div>
+<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Ajustar a mi recibo (opcional)</summary>
+<p class="note">Si tu recibo no coincide con la escala, poné tu nominal y tus horas de ese mes. La calculadora se corrige para dar lo mismo que tu recibo.</p>
+<div class="row"><input id="rN" type="number" inputmode="decimal" placeholder="Nominal del recibo"><input id="rH" type="number" inputmode="numeric" placeholder="Horas de ese mes"></div>
+<p class="note" id="rNota"></p>
+</details>
+</section>
+
+<section class="box">
+<h2>2. Sumá tus horas</h2>
+<div class="cnt" id="cnt"></div>
+<p class="note">El + se pone rojo cuando una hora más cae en la zona de horas gratis. El número chico de cada fila es cuánto más paga esa hora que una común. Bachillerato y media superior pagan cerca de 0,6 % más según la tabla de ANEP. Para los planes, poné el porcentaje que figura en tu recibo o en el llamado, porque varía según el centro.</p>
+<div class="row" style="margin-top:10px"><button class="btnc" id="cero">Poner todo en cero</button></div>
+<h2 style="margin-top:18px">Desglose del mes</h2>
+<div class="desg" id="desg"></div>
+<p class="note">Estimación: montepío 15 %, FRL 0,1 %, Fonasa según familia e IRPF 2026 (BPC $6.864). No incluye préstamos, multas, cuota sindical ni otras partidas del recibo.</p>
+</section>
+
+</div>
+</main>
+
+<style>
+#probar{padding:10px 0}
+#probar .box{background:#10223a;color:#fff;border:0}
+#probar h2{font-size:clamp(22px,4vw,30px)}
+#probar .row{align-items:center;margin-top:10px}
+#probar button{min-height:44px;min-width:44px;border-radius:10px;border:0;background:#fff;color:#10223a;font-size:22px;font-weight:700;cursor:pointer}
+#probar select{background:#fff;color:#10223a}
+#pH{font:700 34px Outfit,sans-serif;text-align:center;flex:0 0 70px}
+#veredicto{margin-top:14px;font-size:18px;line-height:1.45}
+#veredicto b{color:#ffb27a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips span{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:14px}
+</style>
+<section id="probar" class="wrap">
+<div class="box">
+<h2>3. ¿Me conviene este grupo?</h2>
+<p style="margin:6px 0 0;color:#cfe6f5">Antes de elegir, poné cuántas horas tiene el grupo que te ofrecen y de qué tipo son.</p>
+<div class="row">
+<button id="pMenos" aria-label="Una hora menos">−</button><output id="pH">3</output><button id="pMas" aria-label="Una hora más">+</button>
+<select id="pTipo" style="flex:1 1 180px"></select>
+<button id="pSumar" style="font-size:16px;padding:0 16px;flex:0 0 auto;background:var(--or);color:#fff">Lo tomo</button>
+</div>
+<div id="veredicto"></div>
+<div class="chips" id="pChips"></div>
+</div>
+</section>
+
+<style>
+#tabla{padding:14px 0 30px}
+#tabla h2{font-size:clamp(24px,4vw,32px);margin-bottom:6px}
+.ley{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:8px 0 14px}
+.ley i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.barras{display:grid;gap:4px}
+.br{display:grid;grid-template-columns:52px minmax(0,1fr) 92px 74px;gap:8px;align-items:center;font-size:14px;border-radius:8px;padding:2px 4px}
+.br .t{height:20px;background:var(--line);border-radius:6px;overflow:hidden}
+.br .t div{height:100%;background:var(--sky);border-radius:6px}
+.br.justo .t div{background:var(--ok)}.br.trampa .t div{background:var(--bad)}
+.br.yo{outline:2px solid var(--or)}
+.br .n{text-align:right;font-weight:600}.br .g{text-align:right;color:var(--mut)}
+.br.trampa .g{color:var(--bad);font-weight:600}
+.cab{font-size:12px;color:var(--mut)}
+@media(max-width:480px){.br{grid-template-columns:40px minmax(0,1fr) 80px 62px;font-size:13px}}
+</style>
+<section id="tabla" class="wrap">
+<h2 id="tTit">Líquido según cantidad de horas</h2>
+<p id="tSub" style="margin:0;max-width:70ch"></p>
+<div class="ley"><span><i style="background:var(--ok)"></i>Punto justo</span><span><i style="background:var(--bad)"></i>Zona de horas gratis</span><span><i style="background:var(--sky)"></i>Normal</span><span><i style="outline:2px solid var(--or);background:transparent"></i>Tus horas</span></div>
+<div class="br cab"><span>Horas</span><span>Líquido por mes</span><span style="text-align:right">Líquido</span><span style="text-align:right">+ esa hora</span></div>
+<div class="barras" id="barras"></div>
+<p class="note">Fuente: Remuneraciones ANEP 2026 (profesor titulado de Secundaria y UTU, hora de 45 minutos, 100 % de la diferencia de grado, incluye 7,5 % por titulación) y escala mensual del IRPF 2026 del BPS. Grado 7 con 25 años de actividad. Secundaria y UTU usan la misma tabla por hora; lo que cambia son los planes y sus compensaciones.</p>
+</section>
+
+<style>
+#grafs{padding:6px 0 30px}
+#grafs h2{font-size:clamp(24px,4vw,32px);margin-bottom:6px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+.gcard h3{font:700 20px Outfit,sans-serif;margin:0 0 4px}
+.gcard svg{width:100%;height:auto;display:block}
+.gcard text{font-family:Inter,sans-serif;fill:var(--ink)}
+.zley{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin-top:8px}
+.zley i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+</style>
+<section id="grafs" class="wrap">
+<h2>Gráficas: sueldo, IRPF y deducciones</h2>
+<p id="gSub" style="margin:0;max-width:70ch"></p>
+<div class="gcard"><h3>Sueldo nominal y líquido según las horas</h3><p class="note" style="margin:0 0 6px">Pesos uruguayos por mes, 2026. <span style="color:#4fb3e8;font-weight:700">● Nominal</span>: lo que toman para el IRPF. <span style="color:#ff7a1a;font-weight:700">● Líquido</span>: lo que cobrás. Las líneas punteadas marcan dónde tu nominal cruza cada escalón del IRPF.</p><div id="g0"></div><p class="note" id="g0txt" style="font-size:14px;color:inherit"></p></div>
+<div class="gcard"><h3>IRPF que te descuentan por mes</h3><p class="note" style="margin:0 0 6px">Pesos uruguayos nominales de 2026, ya restado el cupón de deducciones.</p><div id="g1"></div></div>
+<div class="gcard"><h3>Deducciones: el cupón que te devuelven</h3><p class="note" style="margin:0 0 6px">14 % de tus aportes hasta 15 BPC, 8 % si te pasás. Pesos uruguayos de 2026.</p><div id="g2"></div></div>
+<div class="zley"><span><i style="background:#1f9d5533;outline:1px solid #1f9d55"></i>✅ Conviene</span><span><i style="background:#e0442b33;outline:1px solid #e0442b"></i>🚨 No conviene: horas casi gratis</span><span><i style="background:#f5c54240;outline:1px solid #d9a91c"></i>👍 Empieza a convenir</span><span><i style="background:#1f9d5566;outline:1px solid #1f9d55"></i>💰 Ya está bien: ganás bastante más</span><span>📍 Punto justo</span></div>
+</section>
+
+<style>
+#barra{position:fixed;left:0;right:0;bottom:0;background:#10223a;color:#fff;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.25);z-index:5}
+#barra.rojo{background:var(--bad)}
+#barra.verde{background:var(--ok)}
+#barra .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+#bHora{font:700 clamp(30px,8vw,44px)/1 Outfit,sans-serif;grid-row:span 2}
+#bHora small{display:block;font:600 12px Inter,sans-serif;opacity:.85}
+#bTxt{font-size:14px;font-weight:600;line-height:1.3}
+.fr{position:relative;height:14px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden}
+.fr div{height:100%;background:#fff;border-radius:999px}
+.fr i{position:absolute;top:-2px;bottom:-2px;width:3px;background:#ffb27a}
+</style>
+<div id="barra" role="status">
+<div class="wrap">
+<div id="bHora">$0<small>líquido por hora</small></div>
+<div id="bTxt"></div>
+<div class="fr" aria-hidden="true"><div id="bFill"></div><i id="bMark"></i></div>
+</div>
+</div>
+
+<script>
+{
+const BPC=6864,TOPE=15*BPC;
+const ESC={1:[59918.15,88915.98,117125.22],2:[62230.90,92385.12,121750.74],3:[64534.98,95841.23,126358.89],4:[67717.39,100555.45,132585.31],5:[71237.04,105834.91,139624.60],6:[75097.24,111625.22,147345.01],7:[93744.60,139596.26,184639.74]};
+const FR=[[7,0],[10,.10],[15,.15],[30,.24],[50,.25],[75,.27],[115,.31],[1e9,.36]];
+const CATS={
+ sec:[['cb','Ciclo básico',0],['ba','Bachillerato (2º ciclo)',0.6],['co','Coordinación',0],['te','Tiempo extendido',0],['tc','Tiempo completo / María Espínola',0],['p12','Plan 2012 (extraedad)',0],['ad','Adultos / nocturno',0]],
+ utu:[['emb','Media básica',0],['ems','Media superior',0.6],['co','Coordinación',0],['fpb','FPB',0],['tc','Tiempo completo / María Espínola',0],['ter','Terciario / cursos técnicos',0]]};
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-UY');
+let st={sub:'sec',grado:3,sit:'efe',tit:'si',hijos:0,ded:1,cony:'no',rN:'',rH:'',h:{sec:{cb:12,co:2,ba:10},utu:{}},pc:{sec:{},utu:{}},pH:3,pT:'cb'};
+try{const s=JSON.parse(localStorage.getItem('calcHorasANEP2')||'null');if(s)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('calcHorasANEP2',JSON.stringify(st))}catch(e){}};
+const cats=()=>CATS[st.sub];
+const pct=c=>{const v=st.pc[st.sub][c[0]];return v===undefined||v===''?c[2]:+v||0};
+const hrs=k=>st.h[st.sub][k]||0;
+const totH=()=>cats().reduce((s,c)=>s+hrs(c[0]),0);
+function mezcla(extra){const H=totH()+(extra?extra[0]:0);if(!H)return 1;let s=cats().reduce((a,c)=>a+hrs(c[0])*(1+pct(c)/100),0);if(extra){const c=cats().find(x=>x[0]===extra[1]);s+=extra[0]*(1+pct(c)/100)}return s/H}
+function escala(g,h){const[a,b,c]=ESC[g];return h<=30?a+(h-20)*(b-a)/10:b+(h-30)*(c-b)/10}
+const tit=()=>st.tit==='si'?1:1/1.075;
+function factor(){const n=+st.rN,h=+st.rH;return n>0&&h>0?n/(escala(st.grado,h)*tit()*mezcla()):1}
+function nominal(h,m){return h<=0?0:escala(st.grado,h)*tit()*factor()*(m||mezcla())}
+function irpfB(x){let t=0,lo=0;for(const[hh,r]of FR){const hi=hh*BPC;if(x>lo)t+=(Math.min(x,hi)-lo)*r;lo=hi}return t}
+function calc(h,m){const N=nominal(h,m);if(!N)return{N:0,mp:0,fo:0,frl:0,ir:0,L:0};
+ const mp=N*.15,frl=N*.001;let fr=N<=2.5*BPC?.03:.045;if(N>2.5*BPC){if(st.hijos>0)fr+=.015;if(st.cony==='si')fr+=.02}
+ const fo=N*fr,ded=mp+fo+frl+st.hijos*11440*st.ded,ir=Math.max(0,irpfB(N)-ded*(N<=TOPE?.14:.08));
+ return{N,mp,fo,frl,ir,L:N-mp-fo-frl-ir}}
+const segs=(id,key,num)=>$(id).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(String(st[key])===b.dataset.v));b.onclick=()=>{st[key]=num?+b.dataset.v:b.dataset.v;if(key==='sub'){st.pT=cats()[0][0]}upd()}});
+$('grado').innerHTML=[1,2,3,4,5,6,7].map(g=>`<button data-v="${g}">${g}</button>`).join('');
+$('hijos').innerHTML=[0,1,2,3,4,5].map(n=>`<option value="${n}">${n} ${n===1?'hijo':'hijos'}</option>`).join('');
+$('hijos').onchange=e=>{st.hijos=+e.target.value;upd()};
+$('ded').onchange=e=>{st.ded=+e.target.value;upd()};
+$('rN').oninput=e=>{st.rN=e.target.value;upd()};
+$('rH').oninput=e=>{st.rH=e.target.value;upd()};
+$('cero').onclick=()=>{st.h[st.sub]={};upd()};
+$('pMenos').onclick=()=>{st.pH=Math.max(1,st.pH-1);upd()};
+$('pMas').onclick=()=>{st.pH=Math.min(40,st.pH+1);upd()};
+$('pTipo').onchange=e=>{st.pT=e.target.value;upd()};
+$('pSumar').onclick=()=>{st.h[st.sub][st.pT]=hrs(st.pT)+st.pH;upd()};
+
+function drawCnt(rojo){
+ $('cnt').innerHTML=cats().map(c=>`<div class="ct ${hrs(c[0])?'on':''}"><div class="nm"><b>${c[1]}</b><small>+<input type="number" inputmode="decimal" data-p="${c[0]}" value="${pct(c)}" aria-label="Porcentaje extra de ${c[1]}">% por hora</small></div><button data-m="${c[0]}" aria-label="Restar una hora de ${c[1]}">−</button><output>${hrs(c[0])}</output><button class="mas ${rojo?'rojo':''}" data-s="${c[0]}" aria-label="Sumar una hora de ${c[1]}">+</button></div>`).join('');
+ $('cnt').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const k=b.dataset.m;st.h[st.sub][k]=Math.max(0,hrs(k)-1);upd()});
+ $('cnt').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;st.h[st.sub][k]=hrs(k)+1;upd()});
+ $('cnt').querySelectorAll('[data-p]').forEach(i=>i.onchange=()=>{st.pc[st.sub][i.dataset.p]=i.value;upd()});
+}
+function upd(){
+ segs('subs','sub');segs('grado','grado',true);segs('sit','sit');segs('tit','tit');segs('cony','cony');
+ $('hijos').value=st.hijos;$('ded').value=st.ded;$('rN').value=st.rN;$('rH').value=st.rH;
+ $('sitNota').textContent=(st.sit==='int'?'Interino y efectivo cobran la misma tabla para el mismo grado. ':'')+(st.tit==='no'?'Sin título se descuenta la compensación del 7,5 % por titulación (aprox.).':'Incluye la compensación del 7,5 % por titulación.');
+ const f=factor();$('rNota').textContent=f!==1?`Ajuste aplicado: tu recibo da ${(f*100).toFixed(1)} % de la escala.`:'';
+ const H=totH(),r=calc(H);
+ let hj=0;for(let h=1;h<=70;h++){if(nominal(h)<=TOPE)hj=h}
+ const Lj=calc(hj).L,normal=Lj-calc(hj-1).L;
+ const trampa=h=>h>hj&&(calc(h).L-Lj)/(h-hj)<normal*.5;
+ let vuelve=hj+1;while(trampa(vuelve)&&vuelve<90)vuelve++;
+ drawCnt(trampa(H+1));
+ $('hH').textContent=H;$('hN').textContent=fmt(r.N);$('hL').textContent=fmt(r.L);$('hJ').textContent=hj+' h';
+ $('aviso').textContent=trampa(H)?`Ojo: con ${H} horas pasás la franja y casi no ganás nada extra. Bajá a ${hj} o subí a ${vuelve} o más.`:H===hj?`Estás en el punto justo: ${hj} horas es lo máximo antes del salto del IRPF.`:H<hj?`Te quedan ${hj-H} horas antes del salto del IRPF. Cada hora te deja unos ${fmt(normal)} líquidos.`:`Pasaste la franja, pero con ${H} horas ya vale la pena.`;
+ $('desg').innerHTML=[['Nominal',r.N],['Montepío',-r.mp],['Fonasa',-r.fo],['FRL',-r.frl],['IRPF',-r.ir]].map(([k,v])=>`<span>${k}</span><span>${fmt(v)}</span>`).join('')+`<span class="tot">Líquido</span><span class="tot">${fmt(r.L)}</span><span>Nominal por hora</span><span>${H?fmt(r.N/H):'$0'}</span><span>Líquido por hora</span><span>${H?fmt(r.L/H):'$0'}</span>`;
+ // barra fija
+ const sig=calc(H+1).L-r.L,escalaMax=Math.max(TOPE*1.4,r.N*1.05);
+ $('bHora').innerHTML=`${H?fmt(r.L/H):'$0'}<small>líquido por hora</small>`;
+ $('bFill').style.width=Math.min(100,r.N/escalaMax*100)+'%';$('bMark').style.left=(TOPE/escalaMax*100)+'%';
+ let bt,bc='';
+ if(trampa(H)){bc='rojo';bt=`Estás trabajando horas gratis. Bajá a ${hj} h o llegá a ${vuelve} h.`}
+ else if(trampa(H+1)){bc='verde';bt=`Punto justo. Una hora más te deja solo ${fmt(sig)}: sería casi gratis.`}
+ else if(H<hj)bt=`${H} h · faltan ${hj-H} h para la franja · la próxima hora suma ${fmt(sig)}`;
+ else bt=`${H} h · pasaste la franja y ya compensa · la próxima hora suma ${fmt(sig)}`;
+ $('barra').className=bc;$('bTxt').textContent=bt;
+ // probar grupo
+ $('pTipo').innerHTML=cats().map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+ if(!cats().some(c=>c[0]===st.pT))st.pT=cats()[0][0];
+ $('pTipo').value=st.pT;$('pH').textContent=st.pH;
+ const x=st.pH,r2=calc(H+x,mezcla([x,st.pT])),gan=r2.L-r.L;
+ const ref=H>0&&H<=hj?(r.L-calc(H-1).L):normal,porHora=gan/x,gratis=Math.max(0,Math.min(x,x-gan/ref));
+ const nombre=cats().find(c=>c[0]===st.pT)[1].toLowerCase();
+ let v=`Si tomás ${x} ${x===1?'hora':'horas'} de ${nombre}, pasás de ${H} a ${H+x} horas y cobrás <b>${fmt(gan)}</b> más de líquido por mes.`;
+ if(gratis>=0.5)v+=` Cruzás la franja del IRPF: es como trabajar <b>${gratis.toFixed(1).replace('.',',')} ${gratis<1.5?'hora':'horas'} gratis</b>. Cada hora de ese grupo te deja ${fmt(porHora)} en vez de ${fmt(ref)}.`;
+ else v+=` Cada hora de ese grupo te deja unos ${fmt(porHora)} líquidos. Conviene.`;
+ if(gratis>=0.5&&H+x<vuelve)v+=` Para que valga la pena pasarte, necesitás llegar a ${vuelve} horas o más.`;
+ if(gratis<0.5&&H<=hj&&H+x>hj)v+=` Pasás la franja, pero con ${H+x} horas ya compensa.`;
+ $('veredicto').innerHTML=v;
+ $('pChips').innerHTML=[`Ahora: ${fmt(r.L)}`,`Con el grupo: ${fmt(r2.L)}`,`Punto justo: ${hj} h`,`Te quedan ${Math.max(0,hj-H)} h antes del salto`].map(t=>`<span>${t}</span>`).join('');
+ // tabla
+ $('tTit').textContent=`El salto está en ${hj} horas`;
+ $('tSub').textContent=`Por encima de ${fmt(TOPE)} nominales (15 BPC) el IRPF te deja deducir menos (8 % en lugar de 14 %). Con tu grado, horas y familia eso pasa al ir de ${hj} a ${hj+1} horas. Si te vas a pasar, tomá ${vuelve} horas o más.`;
+ const desde=Math.max(1,Math.min(hj-8,H-2)),hasta=Math.max(hj+10,H+2),max=calc(hasta).L;
+ let html='';for(let h=desde;h<=hasta;h++){const L=calc(h).L,g=L-calc(h-1).L,c=h===hj?'justo':trampa(h)?'trampa':'';
+  html+=`<div class="br ${c} ${h===H?'yo':''}"><span>${h} h</span><div class="t"><div style="width:${(L/max*100).toFixed(1)}%"></div></div><span class="n">${fmt(L)}</span><span class="g">+${fmt(g)}</span></div>`}
+ $('barras').innerHTML=html;
+ {const L0=Lj;let bien=vuelve;while(bien<vuelve+10&&(calc(bien).L-L0)/(bien-hj)<normal*.8)bien++;
+ const a=Math.max(1,hj-10),b=Math.max(bien+3,hj+14);
+ const cup=h=>{const q=calc(h);return(q.mp+q.fo+q.frl+st.hijos*11440*st.ded)*(q.N<=TOPE?.14:.08)};
+ const zona=h=>h<=hj?['#1f9d55',.2]:h<vuelve?['#e0442b',.2]:h<bien?['#f5c542',.28]:['#1f9d55',.4];
+ const dib=(S,M)=>{const W=640,H=300,l=70,r=14,t=34,bt=40,xs=h=>l+(h-a)/(b-a)*(W-l-r),VS=S.map(([f])=>{const v=[];for(let h=a;h<=b;h++)v.push(f(h));return v});const mx=Math.max(...VS.flat())*1.12||1,ys=v=>t+(1-v/mx)*(H-t-bt);let g='';
+  for(let h=a;h<=b;h++){const[c,o]=zona(h),x0=Math.max(l,xs(h-.5)),x1=Math.min(W-r,xs(h+.5));g+=`<rect x="${x0}" y="${t}" width="${x1-x0}" height="${H-t-bt}" fill="${c}" opacity="${o}"/>`}
+  [[a,hj,'✅ Conviene'],[hj+1,vuelve-1,'🚨'],[vuelve,bien-1,'👍 Empieza'],[bien,b,'💰 Ya está bien']].forEach(([p,q,s])=>{if(q>=p)g+=`<text x="${Math.min(W-r-62,(xs(p-.5)+xs(q+.5))/2)}" y="${t-10}" text-anchor="middle" font-size="15" font-weight="700">${s}</text>`});
+  {const x=xs(hj),y=ys(VS[VS.length-1][hj-a]);g+=`<text x="${x}" y="${y-10}" text-anchor="middle" font-size="20">📍</text>`}
+  for(let k=0;k<=4;k++){const v=mx*k/4,y=ys(v);g+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y+4}" text-anchor="end" font-size="12">${fmt(v)}</text>`}
+  for(let h=a;h<=b;h++)if((h-a)%2===0||h===hj||h===hj+1)g+=`<text x="${xs(h)}" y="${H-bt+18}" text-anchor="middle" font-size="12" font-weight="${h===hj||h===hj+1?700:400}">${h}</text>`;
+  g+=`<text x="${(l+W-r)/2}" y="${H-4}" text-anchor="middle" font-size="12">horas semanales</text>`;
+  (M||[]).forEach(([h,s])=>{if(h>a&&h<=b){const x=xs(h-.5);g+=`<line x1="${x}" x2="${x}" y1="${t}" y2="${H-bt}" stroke="#ff7a1a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="${x+4}" y="${t+16}" font-size="12" font-weight="700" fill="#ff7a1a" style="fill:#ff7a1a">${s}</text>`}});
+  VS.forEach((vs,j)=>{const col=S[j][1];g+=`<polyline points="${vs.map((v,i)=>xs(a+i)+','+ys(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="3"/>`+vs.map((v,i)=>`<circle cx="${xs(a+i)}" cy="${ys(v)}" r="4" fill="${col}"><title>${a+i} h: ${fmt(v)}</title></circle>`).join('')});
+  return`<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`};
+ const M=[[7,'IRPF 10 %'],[10,'IRPF 15 %'],[15,'cupón 8 % · IRPF 24 %'],[30,'IRPF 25 %']].map(([k,s])=>{let h=a;while(h<=b&&calc(h).N<=k*BPC)h++;return[h,s]});
+ $('g0').innerHTML=dib([[h=>calc(h).N,'#4fb3e8'],[h=>calc(h).L,'#ff7a1a']],M);
+ {const q=calc(hj),q2=calc(vuelve),q3=calc(bien);$('g0txt').innerHTML=`<b>${hj} h</b>: nominal ${fmt(q.N)}, líquido ${fmt(q.L)} (se van ${fmt(q.N-q.L)}). <b>${hj+1} h</b>: líquido ${fmt(calc(hj+1).L)}, ${calc(hj+1).L>=q.L?'apenas '+fmt(calc(hj+1).L-q.L)+' más.':'¡cobrás '+fmt(q.L-calc(hj+1).L)+' menos!'} <b>${vuelve} h</b>: líquido ${fmt(q2.L)}. <b>${bien} h</b>: líquido ${fmt(q3.L)}, ${fmt(q3.L-q.L)} más que con ${hj}.`}$('g1').innerHTML=dib([[h=>calc(h).ir,'#e0442b']]);$('g2').innerHTML=dib([[cup,'#1f9d55']]);
+ $('gSub').textContent=`Con tu grado y familia: hasta ${hj} horas conviene. De ${hj+1} a ${vuelve-1} no conviene, porque el IRPF salta y el cupón cae. Desde ${vuelve} empieza a convenir, y desde ${bien} horas ya está bien, porque ganás bastante más.`.replace(`De ${hj+1} a ${hj+1}`,`La hora ${hj+1}`);}
+ window.__caso={hj,vuelve,normal,gan:calc(hj+1).L-Lj,Lj};if(window.__bolsiPintar)window.__bolsiPintar();
+ save()}
+upd();
+{
+const P=[
+()=>`<h2>¡Hola! Soy Bolsilloamigo</h2><p>Te explico por qué a veces una hora más casi no te deja plata. Son tres cosas cortitas y después te llevo a la calculadora.</p>`,
+()=>`<h2>1. El IRPF va por escalones</h2><p>Cada escalón paga su porcentaje, pero solo sobre la plata que cae en ese escalón. Si subís de escalón, el porcentaje más alto se cobra sobre lo que se pasa, no sobre todo tu sueldo.</p><div class="esc"><span>Hasta ${fmt(7*BPC)}</span><b>0 %</b><span>De ${fmt(7*BPC)} a ${fmt(10*BPC)}</span><b>10 %</b><span>De ${fmt(10*BPC)} a ${fmt(15*BPC)}</span><b>15 %</b><span>De ${fmt(15*BPC)} a ${fmt(30*BPC)}</span><b>24 %</b></div><p style="font-size:14px;color:#5b6b80">Pesos uruguayos nominales por mes, escala 2026 (BPC ${fmt(BPC)}).</p>`,
+()=>`<h2>2. La trampa son las deducciones</h2><p>Las deducciones son como un cupón que te rebaja el impuesto por tus aportes: montepío, Fonasa, FRL e hijos.</p><p>Si ganás hasta <b>${fmt(TOPE)}</b> nominales (15 BPC), el cupón vale el <b>14 %</b> de esos aportes. Si te pasás aunque sea un peso, vale el <b>8 %</b>. Y baja para todo el cupón de golpe, no solo para lo de arriba.</p>`,
+()=>{const c=window.__caso||{};return `<h2>3. Tu caso</h2><p>Con lo que cargaste abajo, tu punto justo es <b>${c.hj} horas</b>. La hora ${c.hj+1} te deja solo <b>${fmt(c.gan)}</b> líquidos por mes, cuando una hora normal te deja unos ${fmt(c.normal)}.</p><p>Mi consejo: quedate en <b>${c.hj}</b> o andá directo a <b>${c.vuelve} horas o más</b>. En el medio, trabajás horas casi gratis.</p>`}
+];
+let i=0;try{i=+(localStorage.getItem('bolsiPag')||0)||0}catch(e){}
+const pintar=()=>{i=Math.max(0,Math.min(P.length-1,i));$('bPag').innerHTML=P[i]();$('bAnt').style.visibility=i?'visible':'hidden';$('bSig').style.display=i<P.length-1?'':'none';$('bDots').innerHTML=P.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');try{localStorage.setItem('bolsiPag',i)}catch(e){}};
+window.__bolsiPintar=pintar;
+$('bSig').onclick=()=>{i++;pintar()};$('bAnt').onclick=()=>{i--;pintar()};
+$('bIr').onclick=()=>{$('bolsi').classList.add('chico');try{localStorage.setItem('bolsiChico','1')}catch(e){}document.querySelector('main').scrollIntoView({behavior:'smooth'})};
+$('bolsiVolver').onclick=()=>{$('bolsi').classList.remove('chico');i=0;pintar();try{localStorage.removeItem('bolsiChico')}catch(e){}window.scrollTo({top:0,behavior:'smooth'})};
+try{if(localStorage.getItem('bolsiChico'))$('bolsi').classList.add('chico')}catch(e){}
+pintar();
+}
+{
+const ded=h=>{const r=calc(h);return r.mp+r.fo+r.frl+st.hijos*11440*st.ded};
+const pc=n=>Math.round(n*100)+' %';
+const DUR=[7000,13000,6000,13000,13000,9000];
+const E=[
+()=>({t:`<h2>¡Hola! Soy Bolsilli</h2><div class="dice">En un minuto te muestro por qué a veces <b>una hora más no te deja casi nada</b>. Mirá las gráficas.</div>`}),
+()=>{const c=window.__caso,N=calc(c.hj).N,T=[[0,7,0],[7,10,.10],[10,15,.15],[15,30,.24]],col=['#6b7f96','#4fb3e8','#1f9d55','#ff7a1a'];
+ const tot=Math.max(N*1.18,16*BPC),k=560/tot;let x=20,g='';
+ T.forEach(([lo,hi,r],i)=>{const a=lo*BPC,b=Math.min(hi*BPC,tot);if(a>=tot)return;const w=(b-a)*k,h=40+r*600,y=210-h,p=Math.max(0,Math.min(N,hi*BPC)-a),dim=N<=a;
+  g+=`<rect class="up" style="animation-delay:${i*.6}s" x="${x}" y="${y}" width="${w-3}" height="${h}" rx="5" fill="${col[i]}" opacity="${dim?.3:1}"/><text class="fade" style="animation-delay:${i*.6+.4}s" x="${x+w/2}" y="${y-8}" text-anchor="middle" font-size="16" font-weight="700">${pc(r)}</text>`;
+  if(!dim)g+=`<text class="fade" style="animation-delay:${i*.6+.6}s" x="${x+w/2}" y="232" text-anchor="middle" font-size="12">paga ${fmt(p*r)}</text>`;x+=w});
+ const xm=20+N*k;g+=`<line class="fade" style="animation-delay:2.8s" x1="${xm}" y1="20" x2="${xm}" y2="212" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/><text class="fade" style="animation-delay:2.8s" x="${xm-8}" y="16" text-anchor="end" font-size="14" font-weight="700">tu sueldo →</text>`;
+ return{t:`<h2>1. El IRPF va por escalones</h2><div class="dice">Cada pedazo de tu sueldo paga el porcentaje de <b>su</b> escalón, y nada más. El escalón más alto se cobra solo sobre lo que se pasa, no sobre todo el sueldo.</div><div class="graf"><svg viewBox="0 0 600 240">${g}</svg></div><p class="note" style="color:#cfe6f5">Ejemplo con ${c.hj} horas: ${fmt(N)} nominales por mes, impuesto antes de deducciones ${fmt(irpfB(N))}. Pesos uruguayos, escala 2026.</p>`}},
+()=>({cls:'alarma',t:`<h2>⚠ ¡Alarma! Hay otra cosa</h2><div class="dice">Aparte de los escalones está esto, que <b>casi nadie sabe</b>: las <b>deducciones</b>. Es el punto más importante de todos.</div><div class="graf" style="text-align:center"><svg viewBox="0 0 600 170"><g class="sirena"><path d="M250 140 V90 Q250 40 300 40 Q350 40 350 90 V140 Z" fill="#e0442b"/><rect x="236" y="140" width="128" height="18" rx="5" fill="#ffb27a"/><circle cx="300" cy="92" r="16" fill="#ffd3c7"/></g><path class="sirena" d="M200 60 L170 40 M200 100 H164 M400 60 L430 40 M400 100 H436" stroke="#ffb27a" stroke-width="6" stroke-linecap="round"/></svg></div>`}),
+()=>{const c=window.__caso,D1=ded(c.hj),D2=ded(c.hj+1),k=440/D2;
+ const bar=(y,lab,v,col,d)=>`<text class="fade" style="animation-delay:${d}s" x="20" y="${y-6}" font-size="14">${lab}</text><rect class="der" style="animation-delay:${d}s" x="20" y="${y}" width="${Math.max(4,v*k)}" height="22" rx="5" fill="${col}"/><text class="fade" style="animation-delay:${d+.5}s" x="${28+Math.max(4,v*k)}" y="${y+16}" font-size="14" font-weight="700">${fmt(v)}</text>`;
+ const g=bar(26,`Tus aportes con ${c.hj} horas`,D1,'#6b7f96',0)+bar(78,'Cupón que te devuelven: 14 %',D1*.14,'#1f9d55',.8)+bar(140,`Tus aportes con ${c.hj+1} horas`,D2,'#6b7f96',2)+bar(192,'Cupón que te devuelven: 8 %',D2*.08,'#e0442b',2.8);
+ return{t:`<h2>2. Las deducciones: un cupón</h2><div class="dice">Por tus aportes (montepío, Fonasa, FRL e hijos) te rebajan el impuesto. Hasta <b>${fmt(TOPE)}</b> nominales el cupón vale el <b>14 %</b>. Si te pasás aunque sea un peso, baja al <b>8 %</b>, y baja <b>entero</b>. Acá perdés <b>${fmt(D1*.14-D2*.08)}</b> de golpe.</div><div class="graf"><svg viewBox="0 0 600 230">${g}</svg></div>`}},
+()=>{const c=window.__caso,a=Math.max(1,c.hj-3),b=c.vuelve+1,n=b-a+1,w=560/n,gs=[];for(let h=a;h<=b;h++)gs.push(calc(h).L-calc(h-1).L);
+ const mx=Math.max(...gs,1);let g='';gs.forEach((v,i)=>{const h=a+i,hh=Math.max(6,v/mx*150),x=20+i*w,col=h===c.hj?'#1f9d55':(h>c.hj&&h<c.vuelve)?'#e0442b':'#4fb3e8';
+  g+=`<rect class="up" style="animation-delay:${i*.25}s" x="${x+3}" y="${190-hh}" width="${w-6}" height="${hh}" rx="4" fill="${col}"/><text class="fade" style="animation-delay:${i*.25+.3}s" x="${x+w/2}" y="${182-hh}" text-anchor="middle" font-size="11">${fmt(v)}</text><text x="${x+w/2}" y="208" text-anchor="middle" font-size="13" font-weight="700">${h} h</text>`});
+ return{t:`<h2>3. ¿Cuántas horas más para que valga la pena?</h2><div class="dice">Cada barra es lo que te deja esa hora por mes. Hasta <b>${c.hj} horas</b> cada una suma unos ${fmt(c.normal)}. La hora ${c.hj+1} te deja solo <b>${fmt(c.gan)}</b>. Para que pasarte valga la pena tenés que llegar a <b>${c.vuelve} horas</b>: ${c.vuelve-c.hj} horas más.</div><div class="graf"><svg viewBox="0 0 600 215">${g}</svg></div>`}},
+()=>{const c=window.__caso;return{t:`<h2>En resumen</h2><div class="dice">Quedate en <b>${c.hj} horas</b> o andá directo a <b>${c.vuelve} o más</b>. Lo del medio es trabajar casi gratis. Ahora cargá tus datos abajo y los números se ajustan a vos.</div>`}}
+];
+let i=0,play=true,t0=0,tm=null,raf=null;
+const pinta=()=>{const e=E[i]();$('escena').innerHTML=e.t;$('stage').classList.toggle('alarma',e.cls==='alarma');t0=performance.now();};
+const tick=()=>{if(!play)return;const p=Math.min(1,(performance.now()-t0)/DUR[i]);$('cProg').style.width=((i+p)/E.length*100)+'%';if(p>=1){if(i<E.length-1){i++;pinta()}else{play=false;$('cPlay').textContent='▶';return}}raf=requestAnimationFrame(tick)};
+const ir=k=>{i=Math.max(0,Math.min(E.length-1,k));pinta();if(play){cancelAnimationFrame(raf);tick()}else $('cProg').style.width=(i/E.length*100)+'%'};
+$('cSig').onclick=()=>ir(i+1);$('cAnt').onclick=()=>ir(i-1);
+$('cPlay').onclick=()=>{play=!play;$('cPlay').textContent=play?'⏸':'▶';$('cPlay').setAttribute('aria-label',play?'Pausa':'Reproducir');if(play){if(i===E.length-1&&performance.now()-t0>=DUR[i]){i=0;pinta()}t0=performance.now()-0;tick()}};
+$('cIr').onclick=()=>{play=false;$('cine').classList.add('chico');try{localStorage.setItem('cineChico','1')}catch(e){}document.querySelector('main').scrollIntoView({behavior:'smooth'})};
+$('cineVer').onclick=()=>{$('cine').classList.remove('chico');try{localStorage.removeItem('cineChico')}catch(e){}play=true;$('cPlay').textContent='⏸';i=0;pinta();tick();window.scrollTo({top:0,behavior:'smooth'})};
+const prev=window.__bolsiPintar;window.__bolsiPintar=()=>{prev&&prev();if(!$('cine').classList.contains('chico')&&!play)pinta()};
+let chico=false;try{chico=!!localStorage.getItem('cineChico')}catch(e){}
+if(chico){play=false;$('cine').classList.add('chico');pinta()}else{pinta();tick()}
+}
+}
+</script>
+</body>
+</html>

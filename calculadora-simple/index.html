@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Cuántas horas tomo?</title>
+<meta property="og:title" content="¿Cuántas horas tomo?">
+<meta property="og:description" content="Calculadora simple para docentes de ANEP: sumá tus horas y mirá en qué hora el IRPF te deja casi sin ganar nada.">
+<meta property="og:image" content="https://matius557.github.io/Apps/portadas/calculadora-simple.jpg">
+<meta property="og:url" content="https://matius557.github.io/Apps/calculadora-simple/">
+<style>
+:root{--ink:#10223a;--mut:#5b6b80;--line:#dbe6f0;--card:#f3f8fc;--ok:#1f9d55;--bad:#e0442b;--warn:#d9a91c;--sky:#4fb3e8;--or:#ff7a1a}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:30px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+h1{font-size:26px;margin:16px 0 4px}
+h2{font-size:18px;margin:0 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 6px}
+.fila{display:grid;grid-template-columns:1fr 48px 52px 48px;gap:6px;align-items:center;margin-top:8px}
+.fila b{font-weight:600}
+.fila button{min-height:48px;border:0;border-radius:10px;font-size:24px;font-weight:700;cursor:pointer;background:var(--line);color:var(--ink)}
+.fila button.mas{background:var(--ok);color:#fff}
+.fila button.mas.rojo{background:var(--bad)}
+.fila output{text-align:center;font-size:24px;font-weight:700}
+#estado{border-radius:14px;padding:14px;margin-top:12px;color:#fff;background:var(--ok)}
+#estado.rojo{background:var(--bad)}#estado.amar{background:#b7860b}
+#estado .num{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:6px}
+#estado .num div{font-size:13px;opacity:.9}
+#estado .num b{display:block;font-size:26px;line-height:1.1}
+#msg{font-size:17px;font-weight:600}
+.graf svg{width:100%;height:auto;display:block}
+.ley{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-top:6px;color:var(--mut)}
+.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.nota{font-size:12px;color:var(--mut);margin-top:10px}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit;background:#fff;color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;padding:6px 9px;border-radius:8px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>¿Cuántas horas tomo?</h1>
+<p style="margin:0;color:var(--mut)">Docentes de ANEP. Sumá tus horas y mirá en qué hora el IRPF te deja casi sin ganar nada.</p>
+
+<div class="box">
+<label style="margin-top:0">Grado</label>
+<div class="seg" id="grado"></div>
+<label>Título</label>
+<div class="seg" id="tit"><button data-v="si">Egresado</button><button data-v="no">No egresado</button></div>
+<label>Hijos a cargo</label>
+<div class="seg" id="hijos"></div>
+<label>La deducción por hijos la tomás</label>
+<div class="seg" id="ded"><button data-v="1">Entera vos</button><button data-v="0.5">A medias con tu pareja</button></div>
+<label>Para que sea exacta (opcional): lo que dice tu recibo</label>
+<div style="display:flex;gap:8px"><input id="rN" type="number" inputmode="numeric" placeholder="Nominal del mes" style="flex:2;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit"><input id="rH" type="number" inputmode="numeric" placeholder="Horas" style="flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit"></div>
+<p class="nota" id="rNota" style="margin-top:6px"></p>
+</div>
+
+<div class="box">
+<h2>Tus horas</h2>
+<div id="filas"></div>
+</div>
+
+<div id="estado" role="status">
+<div class="num"><div><b id="eH">0</b>horas</div><div><b id="eN">$0</b>nominal</div><div><b id="eL">$0</b>líquido</div></div>
+<div id="msg"></div>
+</div>
+
+<div class="box graf">
+<h2>Tu sueldo líquido según las horas</h2>
+<div id="g"></div>
+<h2 style="margin-top:14px">Lo que te suma cada hora</h2>
+<div id="g2"></div>
+<div class="ley"><span><i style="background:var(--sky)"></i>Conviene</span><span><i style="background:var(--ok)"></i>Punto justo</span><span><i style="background:var(--bad)"></i>Ganás tan poco que no sirve</span><span><i style="background:#f0c541"></i>Vuelve a convenir</span><span><i style="outline:2px solid var(--ink);background:transparent"></i>Tus horas</span><span>Tocá un punto o barra para ver el monto</span></div>
+<p class="nota">Pesos uruguayos por mes, valores 2026 (BPC $6.864). Escala ANEP 2026, hora de 45 minutos. Descuenta montepío 15 %, FRL 0,1 %, Fonasa e IRPF. No incluye préstamos, multas ni cuota sindical. Es una estimación.</p>
+</div>
+</div>
+<div id="tip"></div>
+
+<script>
+const BPC=6864,TOPE=15*BPC;
+const ESC={1:[59918.15,88915.98,117125.22],2:[62230.90,92385.12,121750.74],3:[64534.98,95841.23,126358.89],4:[67717.39,100555.45,132585.31],5:[71237.04,105834.91,139624.60],6:[75097.24,111625.22,147345.01],7:[93744.60,139596.26,184639.74]};
+const FR=[[7,0],[10,.10],[15,.15],[30,.24],[50,.25],[75,.27],[115,.31],[1e9,.36]];
+const PLANES=[['cb','Ciclo básico',0],['ba','Bachillerato',0.6],['co','Coordinación',0],['ot','Otros planes',0]];
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-UY');
+let st={grado:4,tit:'si',hijos:0,ded:1,rN:'',rH:'',h:{cb:21,ba:10,co:2,ot:0}};
+try{const s=JSON.parse(localStorage.getItem('calcSimple')||'null');if(s)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('calcSimple',JSON.stringify(st))}catch(e){}};
+const totH=()=>PLANES.reduce((s,p)=>s+(st.h[p[0]]||0),0);
+const mezcla=()=>{const H=totH();return H?PLANES.reduce((s,p)=>s+(st.h[p[0]]||0)*(1+p[2]/100),0)/H:1};
+function escala(h){const[a,b,c]=ESC[st.grado];return h<=30?a+(h-20)*(b-a)/10:b+(h-30)*(c-b)/10}
+const base=h=>escala(h)*(st.tit==='si'?1:1/1.075)*mezcla();
+const factor=()=>{const n=+st.rN,h=+st.rH;return n>0&&h>0?n/base(h):1};
+const nominal=h=>h<=0?0:base(h)*factor();
+function irpfB(x){let t=0,lo=0;for(const[hh,r]of FR){const hi=hh*BPC;if(x>lo)t+=(Math.min(x,hi)-lo)*r;lo=hi}return t}
+function calc(h){const N=nominal(h);if(!N)return{N:0,L:0};const mp=N*.15,frl=N*.001;let f=N<=2.5*BPC?.03:.045;if(N>2.5*BPC&&st.hijos>0)f+=.015;const fo=N*f;
+ const ded=mp+fo+frl+st.hijos*20*BPC/12*st.ded,ir=Math.max(0,irpfB(N)-ded*(N<=TOPE?.14:.08));return{N,L:N-mp-fo-frl-ir}}
+
+function botones(id,key,vals,num){$(id).innerHTML=vals.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');
+ $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{st[key]=num?+b.dataset.v:b.dataset.v;upd()})}
+botones('grado','grado',[1,2,3,4,5,6,7].map(g=>[g,g]),true);
+botones('hijos','hijos',[0,1,2,3,4].map(g=>[g,g]),true);
+$('tit').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.tit=b.dataset.v;upd()});
+$('ded').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.ded=+b.dataset.v;upd()});
+$('rN').value=st.rN;$('rH').value=st.rH;
+$('rN').oninput=e=>{st.rN=e.target.value;upd()};$('rH').oninput=e=>{st.rH=e.target.value;upd()};
+
+function upd(){
+ for(const[id,k]of[['grado','grado'],['tit','tit'],['hijos','hijos'],['ded','ded']])$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(st[k])===b.dataset.v)));
+ $('ded').parentElement.querySelectorAll('label')[3].style.display=$('ded').style.display=st.hijos?'':'none';
+ $('rNota').textContent=factor()!==1?`Ajustada a tu recibo (${(factor()*100).toFixed(1)} % de la escala de ANEP).`:'Si no ponés nada, usa la escala de ANEP.';
+ const H=totH(),r=calc(H);
+ let hj=0;for(let h=1;h<=70;h++)if(nominal(h)<=TOPE)hj=h;
+ const Lj=calc(hj).L,normal=Lj-calc(hj-1).L;
+ const trampa=h=>h>hj&&(calc(h).L-Lj)/(h-hj)<normal*.5;
+ let vuelve=hj+1;while(trampa(vuelve)&&vuelve<90)vuelve++;
+ const sig=calc(H+1).L-r.L;
+ $('filas').innerHTML=PLANES.map(p=>`<div class="fila"><b>${p[1]}</b><button data-m="${p[0]}" aria-label="Restar una hora de ${p[1]}">−</button><output>${st.h[p[0]]||0}</output><button class="mas ${trampa(H+1)?'rojo':''}" data-s="${p[0]}" aria-label="Sumar una hora de ${p[1]}">+</button></div>`).join('');
+ $('filas').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.h[b.dataset.m]=Math.max(0,(st.h[b.dataset.m]||0)-1);upd()});
+ $('filas').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.h[b.dataset.s]=(st.h[b.dataset.s]||0)+1;upd()});
+ $('eH').textContent=H;$('eN').textContent=fmt(r.N);$('eL').textContent=fmt(r.L);
+ let m,c='';
+ if(trampa(H)){c='rojo';m=`🚨 Con ${H} horas ganás casi lo mismo que con ${hj} (${fmt(r.L-Lj)} de diferencia). Quedate en ${hj} o subí a ${vuelve} o más.`}
+ else if(H===hj)m=`✅ Punto justo. Una hora más te deja solo ${fmt(sig)} por mes: no sirve.`;
+ else if(H<hj)m=`👍 Te quedan ${hj-H} horas antes del salto (${hj} h). La próxima hora suma ${fmt(sig)} por mes.`;
+ else{c='amar';m=`👍 Pasaste el salto pero ya conviene: ganás ${fmt(r.L-Lj)} más que con ${hj} h. La próxima hora suma ${fmt(sig)}.`}
+ $('estado').className=c;$('msg').textContent=m;
+ // gráficas
+ const a=Math.max(1,Math.min(hj-10,H-2)),b=Math.max(vuelve+6,H+2),W=640,Hh=250,l=64,rr=8,t=16,bt=34,n=b-a+1,w=(W-l-rr)/n;
+ const col=h=>h===hj?'#1f9d55':trampa(h)?'#e0442b':h>hj?'#f0c541':'#4fb3e8';
+ const L=[],G=[];for(let h=a;h<=b;h++){L.push(calc(h).L);G.push(calc(h).L-calc(h-1).L)}
+ const xc=i=>l+i*w+w/2;
+ const eje=(lo,hi,ys)=>{let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=ys(v);g+=`<line x1="${l}" x2="${W-rr}" y1="${y}" y2="${y}" stroke="#10223a" opacity=".1"/><text x="${l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#5b6b80">${fmt(v)}</text>`}
+  for(let h=a;h<=b;h++)if((h-a)%2===0||h===hj||h===H)g+=`<text x="${xc(h-a)}" y="${Hh-bt+16}" text-anchor="middle" font-size="11" font-weight="${h===hj||h===H?700:400}" fill="#10223a">${h}</text>`;
+  g+=`<text x="${(l+W-rr)/2}" y="${Hh-2}" text-anchor="middle" font-size="11" fill="#5b6b80">horas semanales</text>`;
+  const xj=l+(hj-a+1)*w;return g+`<line x1="${xj}" x2="${xj}" y1="${t}" y2="${Hh-bt}" stroke="#e0442b" stroke-width="2" stroke-dasharray="5 4"/><text x="${xj+4}" y="${t+2}" font-size="12" font-weight="700" fill="#e0442b">salto IRPF</text>`};
+ // 1: línea del líquido
+ {const lo=Math.floor(Math.min(...L)*.95/5000)*5000,hi=Math.max(...L)*1.03,ys=v=>t+(1-(v-lo)/(hi-lo))*(Hh-t-bt);let g=eje(lo,hi,ys);
+  g+=`<polyline points="${L.map((v,i)=>xc(i)+','+ys(v)).join(' ')}" fill="none" stroke="#10223a" stroke-width="2"/>`;
+  L.forEach((v,i)=>{const h=a+i;g+=`<circle cx="${xc(i)}" cy="${ys(v)}" r="${h===H?8:5.5}" fill="${col(h)}" stroke="${h===H?'#10223a':'#fff'}" stroke-width="2" data-h="${h}" data-v="${v}" data-g="${G[i]}"/>`});
+  $('g').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Sueldo líquido por horas">${g}</svg>`}
+ // 2: barras de lo que suma cada hora
+ {const mn=Math.min(0,...G),hi=Math.max(...G)*1.1,ys=v=>t+(1-(v-mn)/(hi-mn))*(Hh-t-bt),y0=ys(0);let g=eje(mn,hi,ys);
+  G.forEach((v,i)=>{const h=a+i,y=ys(v),x=l+i*w;g+=`<rect x="${x+1.5}" y="${Math.min(y,y0)}" width="${w-3}" height="${Math.max(2,Math.abs(y0-y))}" rx="3" fill="${col(h)}" ${h===H?'stroke="#10223a" stroke-width="2.5"':''} data-h="${h}" data-v="${L[i]}" data-g="${v}"/>`});
+  g+=`<line x1="${l}" x2="${W-rr}" y1="${y0}" y2="${y0}" stroke="#10223a" opacity=".5"/>`;
+  $('g2').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Lo que suma cada hora">${g}</svg>`}
+ document.querySelectorAll('#g [data-h],#g2 [data-h]').forEach(rc=>{rc.onmousemove=rc.ontouchstart=e=>{const p=e.touches?e.touches[0]:e;const tp=$('tip');tp.style.display='block';tp.style.left=Math.min(p.clientX+12,innerWidth-190)+'px';tp.style.top=(p.clientY-46)+'px';tp.innerHTML=`<b>${rc.dataset.h} h</b>: ${fmt(+rc.dataset.v)} líquido<br>esa hora suma ${fmt(+rc.dataset.g)}`};rc.onmouseleave=()=>$('tip').style.display='none'});
+ save()}
+upd();
+</script>
+</body>
+</html>
