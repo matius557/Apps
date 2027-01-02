@@ -45,31 +45,32 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0
 <body>
 <div class="wrap">
 <h1>¿Cuántas horas tomo?</h1>
-<p style="margin:0;color:var(--mut)">Docentes de Secundaria, UTU, Formación Docente y UTEC. Sumá tus horas y mirá en qué hora el IRPF te deja casi sin ganar nada.</p>
+<p style="margin:0;color:var(--mut)">Docentes de Secundaria, UTU, Formación Docente y UTEC, también en varios lugares a la vez. Sumá tus horas y mirá en qué hora el IRPF te deja casi sin ganar nada.</p>
 
 <div class="box">
-<label style="margin-top:0">¿Dónde trabajás?</label>
-<div class="seg" id="sis"><button data-v="dges">Secundaria (DGES)</button><button data-v="dgetp">UTU (DGETP)</button><button data-v="cfe">Formación docente (CFE)</button><button data-v="utec">UTEC</button></div>
-<div id="gradoBox"><label>Grado</label><div class="seg" id="grado"></div></div>
+<label style="margin-top:0">¿Dónde trabajás? Podés sumar horas en varios lugares</label>
+<div class="seg" id="sis"></div>
+<p class="nota" id="sisNota" style="margin-top:6px">Tocá cada lugar para cargar sus horas. Todas se suman.</p>
+<div id="gradoBox"><label id="gradoLab">Grado</label><div class="seg" id="grado"></div></div>
 <div id="catBox"><label>Categoría docente de UTEC</label><select id="cat" style="width:100%"></select></div>
 <div id="cargoBox"><label>Cargo de dirección o inspección (opcional)</label>
 <select id="cargoSel" style="width:100%"><option value="">Ninguno: solo horas de docencia</option></select>
 <div id="cargoOpc"></div></div>
 <div id="titBox"><label>Título</label>
 <div class="seg" id="tit"><button data-v="si">Egresado</button><button data-v="no">No egresado</button></div></div>
-<label>Hijos a cargo</label>
-<div class="seg" id="hijos"></div>
-<label id="dedLab">La deducción por hijos la tomás</label>
-<div class="seg" id="ded"><button data-v="1">Entera vos</button><button data-v="0.5">A medias con tu pareja</button></div>
+<label>Hijos o personas a cargo</label>
+<div id="hijos"></div>
+<p class="nota">Entera: la deducción la tomás toda vos. Compartida: la dividís con el otro padre o madre (50 % cada uno). Podés tener hijos de una y otra forma, por ejemplo con distintas parejas.</p>
 <label>Para que sea exacta (opcional): lo que dice tu recibo</label>
 <div style="display:flex;gap:8px"><input id="rN" type="number" inputmode="numeric" placeholder="Nominal del mes" style="flex:2;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit"><input id="rH" type="number" inputmode="numeric" placeholder="Horas" style="flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit"></div>
 <p class="nota" id="rNota" style="margin-top:6px"></p>
 </div>
 
 <div class="box">
-<h2>Tus horas</h2>
+<h2 id="horasTit">Tus horas</h2>
 <div id="filas"></div>
 <div id="ejeBox"></div>
+<p class="nota" id="otras"></p>
 </div>
 
 <div id="estado" role="status">
@@ -121,37 +122,42 @@ const CARGOS=[
 ['i6','Inspector técnico / jefe',[209477.26,248751.59,260533.89,272316.19],[249950.98,297080.18,311218.94,325357.70]]];
 const $=id=>document.getElementById(id);
 const fmt=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-UY');
-let st={sis:'dges',grado:4,cat:'enc',tit:'si',hijos:0,ded:1,rN:'',rH:'',eje:'d',cargo:'',cc:'40',ca:'0',
+let st={sis:'dges',g:{dges:4,dgetp:4,cfe:4},cat:'enc',tit:'si',hc:{p100:0,p50:0,disc:0},rN:'',rH:'',eje:'d',cargo:'',cc:'40',ca:'0',
  h:{dges:{cb:21,ba:10,co:2,te:0,ot:0,in:0},dgetp:{cb:0,ba:0,co:0,ot:0,in:0},cfe:{cl:0,co:0},utec:{cl:0}}};
-try{const s=JSON.parse(localStorage.getItem('calcSimple2')||'null');if(s)st=Object.assign(st,s)}catch(e){}
-const save=()=>{try{localStorage.setItem('calcSimple2',JSON.stringify(st))}catch(e){}};
-const DGsis=()=>st.sis==='dges'||st.sis==='dgetp';
+try{const s=JSON.parse(localStorage.getItem('calcSimple3')||'null');if(s)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('calcSimple3',JSON.stringify(st))}catch(e){}};
+const SIS=[['dges','Secundaria (DGES)'],['dgetp','UTU (DGETP)'],['cfe','Formación docente (CFE)'],['utec','UTEC']];
+const isDG=k=>k==='dges'||k==='dgetp';
+const DGsis=()=>isDG(st.sis);
 const H_=()=>st.h[st.sis];
 const filas=()=>PL[st.sis];
-const totD=()=>filas().reduce((s,p)=>s+(H_()[p[0]]||0),0);
-const totI=()=>DGsis()?(H_().in||0):0;
-const ejeI=()=>st.eje==='i';
+const hd=k=>PL[k].reduce((s,p)=>s+(st.h[k][p[0]]||0),0);
+const hi=k=>isDG(k)?(st.h[k].in||0):0;
+const hTodo=()=>SIS.reduce((s,[k])=>s+hd(k)+hi(k),0);
+const totD=()=>hd(st.sis),totI=()=>hi(st.sis);
+const ejeI=()=>DGsis()&&st.eje==='i';
 const totH=()=>ejeI()?totI():totD();
-const titF=()=>(st.sis==='utec'||st.tit==='si')?1:1/1.075;
-function tasaDG(){const t=DG[st.grado],H=totD();if(!H)return t[filas()[0][2]]/20;return filas().reduce((s,p)=>s+(H_()[p[0]]||0)*t[p[2]]/20,0)/H}
-function escCFE(h){const[a,b,c]=CFE[st.grado];return h<=30?a+(h-20)*(b-a)/10:b+(h-30)*(c-b)/10}
-function dirN(h){if(h<=0)return 0;
- if(DGsis())return h*tasaDG()*titF();
- if(st.sis==='cfe')return (h>=20?escCFE(h):h*escCFE(20)/20)*titF();
+const titF=()=>st.tit==='si'?1:1/1.075;
+function tasaDG(k){const t=DG[st.g[k]],H=hd(k);if(!H)return t[PL[k][0][2]]/20;return PL[k].reduce((s,p)=>s+(st.h[k][p[0]]||0)*t[p[2]]/20,0)/H}
+function escCFE(h){const[a,b,c]=CFE[st.g.cfe];return h<=30?a+(h-20)*(b-a)/10:b+(h-30)*(c-b)/10}
+function nomDir(k,h){if(h<=0)return 0;
+ if(isDG(k))return h*tasaDG(k)*titF();
+ if(k==='cfe')return (h>=20?escCFE(h):h*escCFE(20)/20)*titF();
  const c=UTEC.find(x=>x[0]===st.cat)||UTEC[1];return h*c[2]/40}
-function indN(h){if(h<=0||!DGsis())return 0;const[a,b]=IND[st.grado];return(h>=24?a+(h-24)*(b-a)/9:h*a/24)*titF()}
-function cargoN(){if(!DGsis())return 0;const c=CARGOS.find(x=>x[0]===st.cargo);if(!c)return 0;const t=(st.cc==='48'&&c[3])?c[3]:c[2];return t[+st.ca||0]}
-const base=h=>(ejeI()?dirN(totD())+indN(h):dirN(h)+indN(totI()))+cargoN();
+function indN(k,h){if(h<=0||!isDG(k))return 0;const[a,b]=IND[st.g[k]];return(h>=24?a+(h-24)*(b-a)/9:h*a/24)*titF()}
+function cargoN(){const c=CARGOS.find(x=>x[0]===st.cargo);if(!c)return 0;const t=(st.cc==='48'&&c[3])?c[3]:c[2];return t[+st.ca||0]}
+const base=h=>SIS.reduce((s,[k])=>{let d=hd(k),i=hi(k);if(k===st.sis){if(ejeI())i=h;else d=h}return s+nomDir(k,d)+indN(k,i)},0)+cargoN();
 const factor=()=>{const n=+st.rN,h=+st.rH,b=n>0&&h>0?base(h):0;return b>0?n/b:1};
 const nominal=h=>{const b=base(h);return b<=0?0:b*factor()};
 function irpfB(x){let t=0,lo=0;for(const[hh,r]of FR){const hi=hh*BPC;if(x>lo)t+=(Math.min(x,hi)-lo)*r;lo=hi}return t}
 const escIRPF=N=>{for(const[hh,r]of FR)if(N<=hh*BPC)return r;return .36};
-function calc(h){const N=nominal(h);if(!N)return{N:0,L:0};const mp=N*.15,frl=N*.001;let f=N<=2.5*BPC?.03:.045;if(N>2.5*BPC&&st.hijos>0)f+=.015;const fo=N*f;
- const ded=mp+fo+frl+st.hijos*20*BPC/12*st.ded,ir=Math.max(0,irpfB(N)-ded*(N<=TOPE?.14:.08));return{N,L:N-mp-fo-frl-ir}}
+const nHij=()=>st.hc.p100+st.hc.p50+st.hc.disc;
+function calc(h){const N=nominal(h);if(!N)return{N:0,L:0};const mp=N*.15,frl=N*.001;let f=N<=2.5*BPC?.03:.045;if(N>2.5*BPC&&nHij()>0)f+=.015;const fo=N*f;
+ const dh=BPC/12*(20*st.hc.p100+10*st.hc.p50+40*st.hc.disc);
+ const ded=mp+fo+frl+dh,ir=Math.max(0,irpfB(N)-ded*(N<=TOPE?.14:.08));return{N,L:N-mp-fo-frl-ir}}
 
 function seg(id,key,num){$(id).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(String(st[key])===b.dataset.v));b.onclick=()=>{st[key]=num?+b.dataset.v:b.dataset.v;upd()}})}
 $('grado').innerHTML=[1,2,3,4,5,6,7].map(g=>`<button data-v="${g}">${g}</button>`).join('');
-$('hijos').innerHTML=[0,1,2,3,4].map(g=>`<button data-v="${g}">${g}</button>`).join('');
 $('cat').innerHTML=UTEC.map(c=>`<option value="${c[0]}">${c[1]} (${fmt(c[2])} por 40 h)</option>`).join('');
 $('cat').onchange=e=>{st.cat=e.target.value;upd()};
 CARGOS.forEach(c=>{const o=document.createElement('option');o.value=c[0];o.textContent=c[1];$('cargoSel').appendChild(o)});
@@ -165,17 +171,26 @@ function cargoUI(){const c=CARGOS.find(x=>x[0]===st.cargo);
  if(c){if(!c[3])st.cc='40';seg('cc','cc');seg('ca','ca')}}
 
 function upd(){
- seg('sis','sis');seg('grado','grado',true);seg('tit','tit');seg('hijos','hijos',true);seg('ded','ded',true);
+ const nombre=k=>SIS.find(x=>x[0]===k)[1];
+ $('sis').innerHTML=SIS.map(([k,t])=>{const n=hd(k)+hi(k);return `<button data-v="${k}" aria-pressed="${st.sis===k}">${t}${n?` · ${n} h`:''}</button>`}).join('');
+ $('sis').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.sis=b.dataset.v;upd()});
+ $('grado').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(String(st.g[st.sis])===b.dataset.v));b.onclick=()=>{st.g[st.sis]=+b.dataset.v;upd()}});
+ seg('tit','tit');
  const dg=DGsis(),ut=st.sis==='utec';
- if(!dg){st.cargo=''}
- $('gradoBox').style.display=ut?'none':'';$('catBox').style.display=ut?'':'none';$('titBox').style.display=ut?'none':'';$('cargoBox').style.display=dg?'':'none';
+ $('gradoLab').textContent=`Grado en ${nombre(st.sis)}`;
+ $('gradoBox').style.display=ut?'none':'';$('catBox').style.display=ut?'':'none';$('cargoBox').style.display=dg?'':'none';
  $('cat').value=st.cat;
- $('dedLab').style.display=$('ded').style.display=st.hijos?'':'none';
+ $('hijos').innerHTML=[['p100','Con deducción entera (100 %)'],['p50','Con deducción compartida (50 %)'],['disc','Con discapacidad (deducción entera, doble)']].map(([k,t])=>`<div class="fila"><b>${t}</b><button data-hm="${k}" aria-label="Restar">−</button><output>${st.hc[k]}</output><button class="mas" data-hs="${k}" aria-label="Sumar">+</button></div>`).join('');
+ $('hijos').querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{st.hc[b.dataset.hm]=Math.max(0,st.hc[b.dataset.hm]-1);upd()});
+ $('hijos').querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{st.hc[b.dataset.hs]++;upd()});
  if(dg)cargoUI();
+ $('horasTit').textContent=`Horas en ${nombre(st.sis)}`;
  $('rNota').textContent=factor()!==1?`Ajustada a tu recibo (${(factor()*100).toFixed(1)} % de la escala).`:'Si no ponés nada, usa la escala oficial.';
  if(!totI())st.eje='d';else if(!totD())st.eje='i';
- const mixto=totI()>0&&totD()>0,U=ejeI()?'horas de docencia indirecta':'horas de aula';
- $('ejeBox').innerHTML=mixto?`<label>Las franjas y la gráfica cuentan horas de</label><div class="seg"><button data-e="d" aria-pressed="${!ejeI()}">Aula</button><button data-e="i" aria-pressed="${ejeI()}">Docencia indirecta</button></div><p class="nota">Las horas del otro tipo quedan fijas.</p>`:'';
+ const mixto=hTodo()-totH()>0||cargoN()>0,U=(ejeI()?'horas de docencia indirecta':'horas de aula')+' en '+nombre(st.sis);
+ const otras=SIS.filter(([k])=>k!==st.sis&&hd(k)+hi(k)>0).map(([k,t])=>`${hd(k)+hi(k)} h en ${t}`);
+ $('otras').textContent=otras.length?`También se suman: ${otras.join(', ')}.`+(st.h.utec.cl&&SIS.some(([k])=>k!=='utec'&&hd(k)+hi(k))?' ANEP y UTEC te retienen el IRPF por separado cada mes; la cuenta de todo junto se hace en el ajuste anual, que es lo que muestra esta calculadora.':''):'';
+ $('ejeBox').innerHTML=(totI()>0&&totD()>0)?`<label>Las franjas y la gráfica cuentan horas de</label><div class="seg"><button data-e="d" aria-pressed="${!ejeI()}">Docencia directa (aula)</button><button data-e="i" aria-pressed="${ejeI()}">Docencia indirecta</button></div><p class="nota">Las horas del otro tipo quedan fijas y se suman igual.</p>`:'';
  $('ejeBox').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{st.eje=b.dataset.e;upd()});
  const H=totH(),r=calc(H);
  let hj=0;for(let h=1;h<=80;h++)if(nominal(h)<=TOPE)hj=h;
@@ -187,16 +202,16 @@ function upd(){
  $('filas').innerHTML=rows.map(p=>`<div class="fila"><b>${p[1]}</b><button data-m="${p[0]}" aria-label="Restar una hora de ${p[1]}">−</button><output>${H_()[p[0]]||0}</output><button class="mas ${trampa(H+1)&&((p[0]==='in')===ejeI())?'rojo':''}" data-s="${p[0]}" aria-label="Sumar una hora de ${p[1]}">+</button></div>`).join('');
  $('filas').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{H_()[b.dataset.m]=Math.max(0,(H_()[b.dataset.m]||0)-1);upd()});
  $('filas').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{H_()[b.dataset.s]=(H_()[b.dataset.s]||0)+1;upd()});
- $('eH').textContent=totD()+totI();$('eN').textContent=fmt(r.N);$('eL').textContent=fmt(r.L);
+ $('eH').textContent=hTodo();$('eN').textContent=fmt(r.N);$('eL').textContent=fmt(r.L);
  let m,c='';
- if(hj===0){c='amar';m=`Ya pasás los 15 BPC (${fmt(TOPE)}) sin sumar horas: tu deducción es del 8 % y no hay salto. Cada hora más suma ${fmt(sig)}.`}
+ if(hj===0){c='amar';m=`${mixto?'Con tus otras horas o tu cargo ya':'Ya'} pasás los 15 BPC (${fmt(TOPE)}) sin sumar horas acá: tu deducción es del 8 % y no hay salto. Cada hora más suma ${fmt(sig)}.`}
  else if(trampa(H)){c='rojo';m=`🚨 Con ${H} horas ganás casi lo mismo que con ${hj} (${fmt(r.L-Lj)} de diferencia). Quedate en ${hj} o subí a ${vuelve} o más.`}
  else if(H===hj)m=`✅ Punto justo. Una hora más te deja solo ${fmt(sig)} por mes: no sirve.`;
  else if(H<hj)m=`👍 Te quedan ${hj-H} horas antes del salto (${hj} h). La próxima hora suma ${fmt(sig)} por mes.`;
  else{c='amar';m=`👍 Pasaste el salto pero ya conviene: ganás ${fmt(r.L-Lj)} más que con ${hj} h. La próxima hora suma ${fmt(sig)}.`}
- $('estado').className=c;$('msg').textContent=(mixto?`Contando ${U}: `:'')+m;
+ $('estado').className=c;$('msg').textContent=(mixto?`Contando ${U} (lo demás queda fijo): `:'')+m;
  $('esc').textContent=`Tu último escalón de IRPF: ${Math.round(escIRPF(r.N)*100)} % · deducción al ${r.N<=TOPE?14:8} %`;
- $('fuente').textContent={dges:'Escala ANEP 2026 de Secundaria (profesor titulado, 1er ciclo y 2do ciclo), pagada por hora.',dgetp:'Escala ANEP 2026 de UTU (la misma tabla que Secundaria), pagada por hora.',cfe:'Escala ANEP 2026 de Formación en Educación (profesor titulado, hora de 45 minutos; 20, 30 y 40 h).',utec:'Escala salarial de UTEC, enero 2026, proporcional a 40 horas semanales.'}[st.sis]+(dg?' Docencia indirecta: tabla de adscriptos y ayudantes preparadores (24 y 33 h, el resto estimado). Cargos: tablas de dirección e inspección de ANEP 2026.':'')+' Pesos uruguayos nominales por mes, valores 2026 (BPC $6.864). Descuenta montepío 15 %, FRL 0,1 %, Fonasa e IRPF. No incluye préstamos, multas, cuota sindical ni otras partidas. Es una estimación.';
+ $('fuente').textContent=SIS.filter(([k])=>k===st.sis||hd(k)+hi(k)>0).map(([k])=>({dges:'Escala ANEP 2026 de Secundaria (profesor titulado, 1er ciclo y 2do ciclo), pagada por hora.',dgetp:'Escala ANEP 2026 de UTU (la misma tabla que Secundaria), pagada por hora.',cfe:'Escala ANEP 2026 de Formación en Educación (profesor titulado, hora de 45 minutos; 20, 30 y 40 h).',utec:'Escala salarial de UTEC, enero 2026, proporcional a 40 horas semanales.'})[k]).join(' ')+(SIS.some(([k])=>isDG(k)&&(hd(k)+hi(k)>0||k===st.sis))?' Docencia indirecta: tabla de adscriptos y ayudantes preparadores (24 y 33 h, el resto estimado). Cargos: tablas de dirección e inspección de ANEP 2026.':'')+' Pesos uruguayos nominales por mes, valores 2026 (BPC $6.864). Descuenta montepío 15 %, FRL 0,1 %, Fonasa e IRPF. No incluye préstamos, multas, cuota sindical ni otras partidas. Es una estimación.';
  // gráficas
  const a=Math.max(1,Math.min(hj?hj-10:1,H-2)),b=Math.max(hj?vuelve+6:12,H+2),W=640,Hh=250,l=64,rr=8,t=16,bt=34,n=b-a+1,w=(W-l-rr)/n;
  const col=h=>!hj?'#f0c541':h===hj?'#1f9d55':trampa(h)?'#e0442b':h>hj?'#f0c541':'#4fb3e8';
